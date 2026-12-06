@@ -2,7 +2,7 @@
 
 English | [简体中文](README_zh.md)
 
-Back up and recover an α7 IV (A7M4 / ILCE-7M4) with the Camera Recovery desktop app. The SD recovery workflow also supports α7R V (ILCE-7RM5).
+Back up and recover an α7 IV (A7M4 / ILCE-7M4) with the Camera Recovery desktop app. The SD recovery workflow also supports α7R V (ILCE-7RM5). It works through the camera's Multi terminal with a Multi 15-pin flashing cable (Multi terminal service cable), such as the ready-made Multi 15-Pin Breakout Board.
 
 New to this? Read [Sony camera bricked? How recovery through the Multi terminal works](https://bluepotato.shop/recover-bricked-sony-camera/). This is a repair tool: it restores the camera's saved state or Sony's stock firmware, and does not install custom firmware.
 
