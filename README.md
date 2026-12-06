@@ -4,6 +4,8 @@ English | [简体中文](README_zh.md)
 
 Back up and recover an α7 IV (A7M4 / ILCE-7M4) with the Camera Recovery desktop app. The SD recovery workflow also supports α7R V (ILCE-7RM5).
 
+New to this? Read [Sony camera bricked? How recovery through the Multi terminal works](https://bluepotato.shop/recover-bricked-sony-camera/). This is a repair tool: it restores the camera's saved state or Sony's stock firmware, and does not install custom firmware.
+
 ## Downloads
 
 [GitHub Releases](https://github.com/happyfrog2026/a74-recovery-tools/releases) provides the Windows x64 installer and the macOS Apple silicon DMG.
@@ -12,7 +14,7 @@ Back up and recover an α7 IV (A7M4 / ILCE-7M4) with the Camera Recovery desktop
 
 - A charged camera, an RP2040-based Multi adapter, and two data-capable USB cables.
 - **For technical DIY users** — a [DIY Multi service cable](https://github.com/DavidBuchanan314/ILCE-7M4-RE/blob/main/images/multi_breakout.jpg) suits users with soldering experience.
-- **For most users** — search **TEMU** for **Multi 15-Pin Breakout (M15PB1)** from Blue Potato Engineering, or [register interest](https://bluepotato.shop). The ready-made board provides a stable connection.
+- **For most users** — the ready-made **Multi 15-Pin Breakout Board (M15PB1)** from Blue Potato Engineering provides a stable connection. [Buy it at bluepotato.shop](https://bluepotato.shop/?src=github) (US$58, free shipping worldwide), or search **TEMU** for **Multi 15-Pin Breakout (M15PB1)**. In mainland China, search **蓝色土豆** on Pinduoduo or Xianyu.
 - Enough free space for a complete backup. Guided SD recovery also uses an SD card and the matching official firmware package.
 
 ## Start here

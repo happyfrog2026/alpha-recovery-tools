@@ -4,6 +4,8 @@
 
 使用 Camera Recovery 桌面应用，为 α7 IV（A7M4 / ILCE-7M4）备份和恢复。SD 卡引导恢复也支持 α7R V（ILCE-7RM5）。
 
+本工具用于维修：恢复相机自身保存的状态或索尼原厂固件，不安装第三方固件。英文恢复指南：[Sony camera bricked?](https://bluepotato.shop/recover-bricked-sony-camera/)
+
 ## 下载
 
 [GitHub Releases](https://github.com/happyfrog2026/a74-recovery-tools/releases) 提供 Windows x64 安装包和 macOS Apple silicon DMG。
@@ -12,7 +14,7 @@
 
 - 电量充足的相机、基于 RP2040 的 Multi 转接板，以及两条支持数据传输的 USB 线。
 - **有焊接经验的用户** — 可以制作[工程线](https://github.com/DavidBuchanan314/ILCE-7M4-RE/blob/main/images/multi_breakout.jpg)。
-- **一般用户** — 可在 **闲鱼**搜索 **Multi 15-Pin Breakout (M15PB1)**（蓝色土豆）。现成转接板接线方便，信号稳定。
+- **一般用户** — 可在 **拼多多**或**闲鱼**搜索 **蓝色土豆**（Multi 15-Pin Breakout，M15PB1）。海外用户可在 [bluepotato.shop](https://bluepotato.shop/?src=github) 购买（US$58，全球包邮）。现成转接板接线方便，信号稳定。
 - 保存完整备份所需的磁盘空间。SD 卡引导恢复还需要存储卡和匹配机型的官方固件包。
 
 ## 开始使用
