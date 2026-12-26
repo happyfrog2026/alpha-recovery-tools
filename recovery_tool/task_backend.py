@@ -215,7 +215,7 @@ KINDS = {"board_install", "stock_sd_recovery", "full_backup", "scoped_restore",
          "updater_restore"}
 DEFAULT_PAYLOAD = (Path(__file__).resolve().parents[1] /
                    "ILCE-7M4-RE/payloads/fastboot/build/fastboot.bin")
-CONNECTION_PAYLOAD_SHA256 = "7eb58b1e6957c848c54cfaeb42dd12f7bd42ca1db74e628d579b966519c0015a"
+CONNECTION_PAYLOAD_SHA256 = "de66a2fd798746bf3e533f6415ef44bfa8bf61ce2918290b42c860de15266118"
 SD_READY_PLAN_DIGEST = hashlib.sha256(b"stock-sd-ready-user-confirmed-v1:ILCE-7M4:Sony-6.02").hexdigest()
 
 

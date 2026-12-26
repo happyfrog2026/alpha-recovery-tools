@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-CamRecovery15 **v0.3.4** 支持为 α7 III（A7M3 / ILCE-7M3）、α7 IV（A7M4 / ILCE-7M4）和 α7R V（ILCE-7RM5）备份相机、恢复已保存状态和无备份恢复。应用会根据所选机型准备转接头，并选择对应的固件安装方式。α7R III（A7R3 / ILCE-7RM3）与 α7R IVA（A7R4A / ILCE-7RM4A）也支持整片 eMMC 原始备份和恢复。以下 CXD90045 机型使用同一套原始 eMMC 路径，在机型选择器中作为**试验性**选项列出：α7R IV、α7R IIIA、α6600、α6400A、α6400、α6100A、α6100、α9 II、α9、ZV-1A、ZV-1。试验性标记只是机型选择器中的显示标签；每个机型仍需实机确认。
+CamRecovery15 **v0.4.0** 支持为 α7 III（A7M3 / ILCE-7M3）、α7 IV（A7M4 / ILCE-7M4）和 α7R V（ILCE-7RM5）备份相机、恢复已保存状态和无备份恢复。应用会根据所选机型准备转接头，并选择对应的固件安装方式。α7R III（A7R3 / ILCE-7RM3）与 α7R IVA（A7R4A / ILCE-7RM4A）也支持整片 eMMC 原始备份和恢复。以下 CXD90045 机型使用同一套原始 eMMC 路径，在机型选择器中作为**试验性**选项列出：α7R IV、α7R IIIA、α6600、α6400A、α6400、α6100A、α6100、α9 II、α9、ZV-1A、ZV-1。试验性标记只是机型选择器中的显示标签；每个机型仍需实机确认。
 
 α1、α7S III、α1 II、α9 III、FX3、FX3A、FX2、FX30 和 FX6 也可使用 SD 卡引导恢复（试验性）。这些机型仍待真机测试，暂不支持备份和从备份恢复。α1 II、α9 III、FX2、FX3A 目前没有同型号官方更新器 P1，仅以最接近的 CXD90057 initrd 作为试验性替代，需实机验证。
 
@@ -13,6 +13,8 @@ CamRecovery15 **v0.3.4** 支持为 α7 III（A7M3 / ILCE-7M3）、α7 IV（A7M4 
 [GitHub Releases](https://github.com/happyfrog2026/alpha-recovery-tools/releases) 提供 Windows x64 安装包和 macOS Apple silicon DMG。
 
 macOS DMG 需要 Apple 芯片的 macOS 13.0 或更高版本。
+
+A7 IV 的 fastboot payload 在入口执行一次 Darwin VWDT 保活读，防止长时间 RAM Fastboot 会话被电源 MCU 看门狗复位。
 
 ## 使用前准备
 
@@ -94,7 +96,7 @@ python -B .\host\a7r3_win_driver.py restore
 
 ## 源码开发
 
-本次源码基线为 **0.3.4**。两端界面共用 Python JSONL 后端。
+本次源码基线为 **0.4.0**。两端界面共用 Python JSONL 后端。
 
 - `native/CameraRecoveryApp.swift` — Mac SwiftUI 界面。
 - `windows/app/` — Windows Electron 界面。

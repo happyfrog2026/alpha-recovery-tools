@@ -3,8 +3,8 @@
   "upstreams": [
     {
       "name": "RAM recovery and RP2040 support",
-      "url": "https://github.com/DavidBuchanan314/ILCE-7M4-RE.git",
-      "revision": "e85e137fc3b88b7cb26e69faa9f1304184678ff7",
+      "url": "https://github.com/Zhihan-Wang-UT/ILCE-7M4-RE.git",
+      "revision": "9e291067211bde65ad12051a0df211409c814cb5",
       "path": "ILCE-7M4-RE",
       "integration": "git-submodule",
       "notices": [
@@ -14,7 +14,7 @@
         "ILCE-7M4-RE/emmc_boot/LICENSE"
       ],
       "build_toolchain": {
-        "fastboot": "Arm GNU Toolchain 14.2.Rel1 (GCC 14.2.1 20241119)",
+        "fastboot": "Homebrew aarch64-elf-gcc 16.2.0 (macOS host; 0.4.0 keepalive payload)",
         "rp2040": {
           "arduino_cli": "1.4.1",
           "arduino_pico": "6.3.2",
@@ -48,8 +48,8 @@
       "use": "Generated locally from the pinned upstream source; build output is ignored."
     },
     "ILCE-7M4-RE/payloads/fastboot/build/fastboot.bin": {
-      "bytes": 41004,
-      "sha256": "7eb58b1e6957c848c54cfaeb42dd12f7bd42ca1db74e628d579b966519c0015a",
+      "bytes": 40876,
+      "sha256": "de66a2fd798746bf3e533f6415ef44bfa8bf61ce2918290b42c860de15266118",
       "use": "Generated locally from the pinned upstream source; build output is ignored."
     },
     "ILCE-7M4-RE/bootrom/CXD90057_Mira_0xFFFF0000.bin": {
