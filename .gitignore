@@ -13,6 +13,7 @@
 
 # Local dependencies, upstream runtime inputs, and generated resources.
 /.venv/
+/.venv311/
 /node_modules/
 /windows/node_modules/
 /recovery_tool/stock_assets/

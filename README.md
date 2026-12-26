@@ -2,7 +2,7 @@
 
 English | [简体中文](README_zh.md)
 
-CamRecovery15 **v0.3.3** supports backup, restore, and recovery without a backup for the α7 III (A7M3 / ILCE-7M3), α7 IV (A7M4 / ILCE-7M4), and α7R V (ILCE-7RM5). The selected model determines how the app prepares the adapter and installs firmware. α7R III (A7R3 / ILCE-7RM3) and α7R IVA (A7R4A / ILCE-7RM4A) also support raw full-eMMC backup and restore. The following CXD90045 models use the same raw eMMC path and are offered as **experimental** options in the model selector: α7R IV, α7R IIIA, α6600, α6400A, α6400, α6100A, α6100, α9 II, α9, ZV-1A, ZV-1. The experimental marker is only a selector label; each model still needs physical confirmation.
+CamRecovery15 **v0.3.4** supports backup, restore, and recovery without a backup for the α7 III (A7M3 / ILCE-7M3), α7 IV (A7M4 / ILCE-7M4), and α7R V (ILCE-7RM5). The selected model determines how the app prepares the adapter and installs firmware. α7R III (A7R3 / ILCE-7RM3) and α7R IVA (A7R4A / ILCE-7RM4A) also support raw full-eMMC backup and restore. The following CXD90045 models use the same raw eMMC path and are offered as **experimental** options in the model selector: α7R IV, α7R IIIA, α6600, α6400A, α6400, α6100A, α6100, α9 II, α9, ZV-1A, ZV-1. The experimental marker is only a selector label; each model still needs physical confirmation.
 
 Guided SD recovery is also available experimentally for the α1, α7S III, α1 II, α9 III, FX3, FX3A, FX2, FX30, and FX6. These models still await physical testing and do not support backup or restore from a saved state. The α1 II, α9 III, FX2 and FX3A guided entries use the closest reviewed CXD90057 initrd as an experimental alias because no same-model updater P1 is published; real-hardware verification is required.
 
@@ -11,6 +11,8 @@ New to this? Read [Sony camera bricked? How recovery through the Multi terminal 
 ## Downloads
 
 [GitHub Releases](https://github.com/happyfrog2026/alpha-recovery-tools/releases) provides the Windows x64 installer and the macOS Apple silicon DMG.
+
+The macOS DMG requires macOS 13.0 or later on Apple silicon.
 
 ## What you need
 
@@ -92,7 +94,7 @@ python -B .\host\a7r3_win_driver.py restore
 
 ## Source development
 
-This source baseline is **0.3.3**. The desktop frontends use a shared Python JSONL worker.
+This source baseline is **0.3.4**. The desktop frontends use a shared Python JSONL worker.
 
 - `native/CameraRecoveryApp.swift` — macOS SwiftUI frontend.
 - `windows/app/` — Windows Electron frontend.
