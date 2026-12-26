@@ -31,6 +31,11 @@ int main(void)
     /* Idle the Darwin chip select. Sends nothing. */
     darwin_init();
 
+    /* One-shot Darwin VWDT keepalive at payload entry. Without it the M4
+     * power MCU drops the RAM Fastboot session after a few minutes. */
+    u8 darwin_counters[4], darwin_reloads[3];
+    int darwin_keepalive = darwin_vwdt_state(darwin_counters, darwin_reloads);
+
     /*
      * First, because the CP's own firmware reconfigures the flash if it is
      * left to boot from NOR and a later reset does not undo that. It also owns
@@ -45,6 +50,10 @@ int main(void)
         mira_log("cetus payload up");
     else
         mira_logx("cetus bring-up failed, rc", (u64)(u32)-ret);
+
+    mira_logx("darwin keepalive rc", (u64)(u32)-darwin_keepalive);
+    mira_logx("darwin WDT counter0", darwin_counters[0]);
+    mira_logx("darwin WDT reload0", darwin_reloads[0]);
 
     /* Not fatal: losing USB would also lose the channel needed to diagnose
      * this. `oem partition` retries. */
