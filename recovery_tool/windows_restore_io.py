@@ -15,6 +15,7 @@ import traceback
 
 from . import durable_file
 from .task_backend import Backend, _restore_snapshot_folder
+from .sd_models import CXD90045_STORAGE_IDS
 
 MIB = 1024 * 1024
 # NOR extraction/repacking and receipt/temp-file headroom, on the job volume.
@@ -227,7 +228,10 @@ class WindowsRestoreBackend(Backend):
         with self._diagnostics(job, progress) as (wrapped, _):
             # Internal plan preparation refers to a captured current_snapshot;
             # restore_run already performed admission before any camera work.
-            if not inputs.get("current_snapshot"):
+            # M3/CXD90045 raw snapshots use snapshot.json (not the legacy
+            # verified.json + decrypted/manifest.json layout), so their native
+            # validation and small journal do not require the M4 space estimate.
+            if not inputs.get("current_snapshot") and inputs.get("camera_model") not in CXD90045_STORAGE_IDS:
                 self._preflight(Path(inputs["target_snapshot"]), job, wrapped)
             return super().prepare(kind, inputs, output_dir, wrapped)
 
@@ -235,7 +239,10 @@ class WindowsRestoreBackend(Backend):
         job = Path(job_dir).expanduser().resolve()
         with self._diagnostics(job, progress) as (wrapped, failure_seen):
             task = _json(job / "task.json")
-            self._preflight(Path(task["inputs"]["target_snapshot"]), job, wrapped)
+            raw_m3 = (task.get("m3_raw_storage") is True or
+                      task.get("inputs", {}).get("camera_model") in CXD90045_STORAGE_IDS)
+            if not raw_m3:
+                self._preflight(Path(task["inputs"]["target_snapshot"]), job, wrapped)
             result = super().restore_run(job_dir, wrapped)
             if result.get("status") not in {"VERIFIED", "SUCCESS"} and not failure_seen():
                 _diagnostic(progress, "windows_restore_result", {

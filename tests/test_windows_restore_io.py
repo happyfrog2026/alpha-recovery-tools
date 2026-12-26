@@ -1,5 +1,6 @@
 """Windows restore admission is local, and diagnostics never alter decisions."""
 import errno
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -138,6 +139,51 @@ class WindowsRestoreIOTests(unittest.TestCase):
              patch.object(durable_file, 'windows_io_observer', None, create=True):
             self.assertIs(self.backend.restore_run(self.job, broken), result)
             self.assertIsNone(durable_file.windows_io_observer)
+
+    def raw_snapshot(self, folder='1226幺3'):
+        """M3 raw snapshot with M3 schema fields and a Chinese path."""
+        target = self.root / folder / 'full_backup' / 'snapshot'
+        target.mkdir(parents=True)
+        regions = {}
+        for name in ('nflasha', 'nflashaB0', 'nflashaB1'):
+            data = name.encode().ljust(512, b'x')
+            filename = name + '-zero.bin'
+            (target / filename).write_bytes(data)
+            regions[name] = {'size': 512, 'segments': [{
+                'offset': 0, 'bytes': 512, 'file': filename,
+                'sha256': hashlib.sha256(data).hexdigest()}]}
+        (target / 'snapshot.json').write_text(json.dumps({
+            'schema': 'camera-recovery-m3-raw-v1',
+            'camera_model': 'ILCE-7M3',
+            'complete': True, 'raw': True, 'regions': regions,
+        }))
+        return target
+
+    def test_m3_raw_prepare_skips_legacy_verified_preflight_with_chinese_path(self):
+        from recovery_tool import m3_storage
+        target = self.raw_snapshot()
+        self.assertEqual(m3_storage.resolve_snapshot(target)['camera_model'], 'ILCE-7M3')
+        inputs = {'camera_model': 'ILCE-7M3', 'target_snapshot': str(target)}
+        with patch.object(self.backend, '_preflight',
+                          side_effect=AssertionError('legacy verified.json preflight called')):
+            result = self.backend.prepare('scoped_restore', inputs, self.job, lambda e: None)
+        self.assertEqual(result['status'], 'READY')
+        task = json.loads((self.job / 'task.json').read_text())
+        self.assertTrue(task['m3_raw_storage'])
+
+    def test_m3_raw_restore_run_skips_legacy_verified_preflight(self):
+        target = self.raw_snapshot()
+        self.job.mkdir()
+        (self.job / 'task.json').write_text(json.dumps({
+            'kind': 'scoped_restore', 'm3_raw_storage': True,
+            'inputs': {'camera_model': 'ILCE-7M3', 'target_snapshot': str(target)},
+        }))
+        with patch.object(self.backend, '_preflight',
+                          side_effect=AssertionError('legacy verified.json preflight called')), \
+             patch.object(Backend, 'restore_run', return_value={'status': 'VERIFIED'}) as run:
+            result = self.backend.restore_run(self.job)
+        self.assertEqual(result['status'], 'VERIFIED')
+        run.assert_called_once()
 
     def test_invalid_snapshot_size_fails_locally(self):
         (self.target / 'nflasha.raw.bin').write_bytes(b'bad')
