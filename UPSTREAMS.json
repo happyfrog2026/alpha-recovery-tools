@@ -3,7 +3,7 @@
   "upstreams": [
     {
       "name": "RAM recovery and RP2040 support",
-      "url": "https://github.com/Zhihan-Wang-UT/ILCE-7M4-RE.git",
+      "url": "https://github.com/happyfrog2026/alpha-recovery-tools.git",
       "revision": "9e291067211bde65ad12051a0df211409c814cb5",
       "path": "ILCE-7M4-RE",
       "integration": "git-submodule",
@@ -23,7 +23,9 @@
           "define": "OPEN_DRAIN"
         },
         "reproducibility": "UF2 build paths embedded in assertions require compiler prefix normalization for identical hashes."
-      }
+      },
+      "original_upstream": "https://github.com/DavidBuchanan314/ILCE-7M4-RE.git",
+      "branch": "m4-fastboot-payload"
     },
     {
       "name": "Host firmware and FAT parsing adaptation",

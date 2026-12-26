@@ -1,3 +1,4 @@
 [submodule "ILCE-7M4-RE"]
 	path = ILCE-7M4-RE
-	url = https://github.com/Zhihan-Wang-UT/ILCE-7M4-RE.git
+	url = https://github.com/happyfrog2026/alpha-recovery-tools.git
+	branch = m4-fastboot-payload
