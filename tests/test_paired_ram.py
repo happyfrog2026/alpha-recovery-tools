@@ -316,7 +316,7 @@ class PairedTests(unittest.TestCase):
             task = json.loads((job / "task.json").read_text())
             if model not in ("ILCE-7M4", "ILCE-7RM5"):
                 self.assertEqual(task["payload_sha256"], CONNECTION_PAYLOAD_SHA256)
-            self.assertIn("ILCE-7M4", fastboot_products(model))
+            self.assertIn("CXD90057-fastboot", fastboot_products(model))
             self.assertNotIn("ZVE10", fastboot_products(model))
         from recovery_tool.task_backend import _check_model_scope
         _check_model_scope("full_backup", {"camera_model": M3})

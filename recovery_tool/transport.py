@@ -12,11 +12,14 @@ import re
 import sys
 
 from . import ram_payloads as ram
-from .sd_models import SUPPORTED_GUIDED_MODELS, SUPPORTED_STORAGE_MODELS, CXD90045_STORAGE_IDS
+from .sd_models import SUPPORTED_GUIDED_MODELS, SUPPORTED_STORAGE_MODELS, CXD90045_STORAGE_IDS, ARM64_STORAGE_IDS
 
 VID, PID = 0x18D1, 0x4EE0
 PRODUCT = "ILCE-7M4"
-SERIAL = "ILCE7M4-fastboot"
+ARM64_FASTBOOT_PRODUCT = "CXD90057-fastboot"
+SERIAL = "CXD90057-fastboot"
+LEGACY_ARM64_PRODUCTS = ("ILCE-7M4", "ILCE-7RM5")
+LEGACY_ARM64_SERIALS = ("ILCE7M4-fastboot", "ILCE7RM5-fastboot")
 
 # A7R3 (ILCE-7RM3) stage2 fastboot identity, per a7r3-toolkit prebuilt manifest.
 A7R3_PRODUCT = "A7R3"
@@ -41,7 +44,11 @@ def fastboot_products(camera_model: str = PRODUCT) -> tuple[str, ...]:
         raise ValueError(f"Unsupported RAM Fastboot camera model: {camera_model!r}")
     if ram.uses_pair(camera_model):
         return (ram.profile(camera_model)["product"],)
-    return (PRODUCT, camera_model) if camera_model == "ILCE-7RM5" else (PRODUCT,)
+    # One family payload (generic product), plus legacy M4/R5 identities so
+    # earlier payloads remain usable during the transition.
+    legacy = (("ILCE-7M4", "ILCE-7RM5") if camera_model == "ILCE-7RM5" else
+              ("ILCE-7M4",) if camera_model == "ILCE-7M4" else ())
+    return (ARM64_FASTBOOT_PRODUCT,) + legacy
 
 
 def _record_usb_cleanup_failure(release_error, dispose_error) -> None:
@@ -289,7 +296,7 @@ class FastbootTransport:
         if handoff is not None and (not self.paired or not require_product or
                                     not isinstance(handoff, ram.RamPair)):
             raise ValueError("RAM handoff requires a pinned pair and verified ARM32 transport")
-        serials = ((SERIAL, "ILCE7RM5-fastboot") if camera_model == "ILCE-7RM5" else SERIAL)
+        serials = (SERIAL,) + LEGACY_ARM64_SERIALS
         if self.paired:
             serials = (ram.profile(camera_model)["stage1_serial"], ram.profile(camera_model)["stage2_serial"].decode())
         self.backend = backend if backend is not None else UsbBackend(serial=serials)
@@ -553,10 +560,11 @@ class FastbootTransport:
                                    exc, stage="usb_completion") from exc
 
     def write_raw_fragment(self, region: str, offset: int, data: bytes) -> None:
-        """M3 only: sparse SKIP plus RAW; never erase or fill adjacent sectors."""
+        """Raw sparse SKIP plus RAW; never erase or fill adjacent sectors."""
         import struct
-        if self.camera_model not in CXD90045_STORAGE_IDS or region not in {"nflasha", "nflashaB0", "nflashaB1"}:
-            raise ValueError("Raw storage writes require the selected M3 profile")
+        if (self.camera_model not in CXD90045_STORAGE_IDS and
+                self.camera_model not in ARM64_STORAGE_IDS) or region not in {"nflasha", "nflashaB0", "nflashaB1"}:
+            raise ValueError("Raw storage writes require a supported raw-eMMC model")
         size = self.region_size(region)
         if not data or len(data) > 512 * 1024 or (offset | len(data)) % 512 or offset < 0 or offset + len(data) > size:
             raise ValueError("Raw fragment outside region or staging limit")
@@ -567,11 +575,11 @@ class FastbootTransport:
         image += struct.pack("<HHII", 0xcac1, 0, blocks, 12 + len(data)) + data
         self._send(f"download:{len(image):08x}")
         if self._reply((b"DATA",))[1] != f"{len(image):08x}".encode():
-            raise FastbootError("M3 raw download length differs")
+            raise FastbootError("Raw eMMC download length differs")
         for start in range(0, len(image), 65536):
             block = image[start:start + 65536]
             if self.backend.write(block, TIMEOUT_MS) != len(block):
-                raise FastbootError("Short raw fragment download")
+                raise FastbootError("Short raw eMMC fragment download")
         self._reply()
         self._send("flash:" + region)
         self._reply()

@@ -202,11 +202,11 @@ class TransportTests(unittest.TestCase):
             claim.assert_called_once_with(good, 0)
 
     def test_r5_shared_and_native_payload_products_are_scoped_to_selection(self):
-        for product in (b"ILCE-7M4", b"ILCE-7RM5"):
+        for product in (b"CXD90057-fastboot", b"ILCE-7M4", b"ILCE-7RM5"):
             with self.subTest(product=product):
                 backend = FakeUsb([b"OKAY" + product])
                 with FastbootTransport(backend, camera_model="ILCE-7RM5") as transport:
-                    self.assertEqual(transport.expected_products, ("ILCE-7M4", "ILCE-7RM5"))
+                    self.assertEqual(transport.expected_products, ("CXD90057-fastboot", "ILCE-7M4", "ILCE-7RM5"))
                     self.assertTrue(transport._verified)
         backend = FakeUsb([b"OKAYILCE-7RM5"])
         with self.assertRaisesRegex(FastbootError, "selected ILCE-7M4"):

@@ -76,6 +76,8 @@ _MODELS = {model.id: model for model in (
 )}
 
 SUPPORTED_GUIDED_MODELS = tuple(_MODELS)
+# CXD90057 (and other ARM64 guided) bodies share the fastboot raw-eMMC payload.
+ARM64_STORAGE_IDS = tuple(model.id for model in _MODELS.values() if model.platform == "arm64")
 
 
 @dataclass(frozen=True)

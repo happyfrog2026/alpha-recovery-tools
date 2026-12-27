@@ -4,7 +4,7 @@
     {
       "name": "RAM recovery and RP2040 support",
       "url": "https://github.com/happyfrog2026/alpha-recovery-tools.git",
-      "revision": "9e291067211bde65ad12051a0df211409c814cb5",
+      "revision": "dec98f84d78edb9f999fa85b2cc001f1abcac727",
       "path": "ILCE-7M4-RE",
       "integration": "git-submodule",
       "notices": [
@@ -50,8 +50,8 @@
       "use": "Generated locally from the pinned upstream source; build output is ignored."
     },
     "ILCE-7M4-RE/payloads/fastboot/build/fastboot.bin": {
-      "bytes": 40876,
-      "sha256": "de66a2fd798746bf3e533f6415ef44bfa8bf61ce2918290b42c860de15266118",
+      "bytes": 41372,
+      "sha256": "69c2e3e73a59f365b84051d96d71caa1e89cc6263ad18a2e61da3f259ec4374b",
       "use": "Generated locally from the pinned upstream source; build output is ignored."
     },
     "ILCE-7M4-RE/bootrom/CXD90057_Mira_0xFFFF0000.bin": {

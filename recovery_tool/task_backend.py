@@ -22,9 +22,9 @@ from .stock_sd import (STOCK_DAT_SHA256, PROFILE as STOCK_PROFILE,
 from .stock_trigger import build as build_stock_trigger, _verify_sdm2 as verify_stock_sdm2
 from .stock_profiles import CATALOG as STOCK_CATALOG, inspect_package, package_for_hash
 from .stock_common import StockRecoveryError
-from .sd_models import SUPPORTED_GUIDED_MODELS, SUPPORTED_STORAGE_MODELS, CXD90045_STORAGE_IDS, get_sd_model
+from .sd_models import SUPPORTED_GUIDED_MODELS, SUPPORTED_STORAGE_MODELS, CXD90045_STORAGE_IDS, ARM64_STORAGE_IDS, get_sd_model
 from .transport import (FastbootTransport, FastbootError, FastbootEnumerationUnavailable,
-                        StageOnePending, USBReadError, observe_normal_camera_usb)
+                        StageOnePending, USBReadError, observe_normal_camera_usb, fastboot_products)
 from .restore_session import IdleUSBSession, HostWorkCancelled
 from .updater_restore import (build_plan as build_updater_plan, validate_settings,
                               SDM2_SECTOR0_SHA256, OEM_SHA256, CURRENT_SHA256,
@@ -215,7 +215,7 @@ KINDS = {"board_install", "stock_sd_recovery", "full_backup", "scoped_restore",
          "updater_restore"}
 DEFAULT_PAYLOAD = (Path(__file__).resolve().parents[1] /
                    "ILCE-7M4-RE/payloads/fastboot/build/fastboot.bin")
-CONNECTION_PAYLOAD_SHA256 = "de66a2fd798746bf3e533f6415ef44bfa8bf61ce2918290b42c860de15266118"
+CONNECTION_PAYLOAD_SHA256 = "69c2e3e73a59f365b84051d96d71caa1e89cc6263ad18a2e61da3f259ec4374b"
 SD_READY_PLAN_DIGEST = hashlib.sha256(b"stock-sd-ready-user-confirmed-v1:ILCE-7M4:Sony-6.02").hexdigest()
 
 
@@ -342,10 +342,6 @@ def _backup_reentry_checkpoint(folder: Path) -> None:
     if receipt.get("capture_profile") is not None:
         raise ValueError("full backup retry has an unexpected capture profile")
     snapshot.resume_anchors(folder, receipt)
-
-
-def expected_fastboot_product(camera_model):
-    return "A7R3" if camera_model in CXD90045_STORAGE_IDS else "ILCE-7M4"
 
 
 def _check_model_scope(kind, inputs):
@@ -893,8 +889,12 @@ class Backend:
 
     @staticmethod
     def _m3_storage_task(task):
-        return (task.get("inputs", {}).get("camera_model") in CXD90045_STORAGE_IDS and
-                task.get("kind") in ("full_backup", "scoped_restore"))
+        model = (task.get("inputs") or {}).get("camera_model")
+        if task.get("kind") not in ("full_backup", "scoped_restore"):
+            return False
+        if model in CXD90045_STORAGE_IDS:
+            return True
+        return model in ARM64_STORAGE_IDS and task.get("m3_raw_storage") is True
 
     def _m3_prepare_storage(self, kind, inputs, output_dir, progress):
         from . import m3_storage
@@ -908,11 +908,13 @@ class Backend:
         output_dir.mkdir(mode=0o700, parents=True, exist_ok=False)
         plan_digest = hashlib.sha256(json.dumps({"kind": kind, "model": model,
                                                 "target": target_pin}, sort_keys=True).encode()).hexdigest()
+        pins = (ram.pair_metadata(model) if ram.uses_pair(model) else
+                {"payload_sha256": CONNECTION_PAYLOAD_SHA256})
         task = {"schema": "camera-task-v1", "kind": kind, "inputs": inputs,
                 "created_utc": datetime.now(timezone.utc).isoformat(),
                 "plan_digest": plan_digest, "capability_verified": True,
                 "m3_raw_storage": True, "target_snapshot_sha256": target_pin,
-                **ram.pair_metadata(model)}
+                **pins}
         tx.durable_json(output_dir / "task.json", task)
         return _m3_result(output_dir, "READY", "raw eMMC task prepared",
                        "Check the selected model and start", confirmation=True,
@@ -947,7 +949,7 @@ class Backend:
             transport = self._transport(task, progress, allow_bridge=False)
             state["reboot_may_have_occurred"] = True
             tx.durable_json(path, state)
-            emit(progress, "return_normal", "Returning M3 to normal camera mode")
+            emit(progress, "return_normal", "Returning raw-eMMC camera to normal mode")
             transport.reboot()
             state["status"] = "REBOOT_ACKNOWLEDGED"
             tx.durable_json(path, state)
@@ -1009,7 +1011,17 @@ class Backend:
             raise FileExistsError(f"new task directory required: {output_dir}")
         inputs = _inputs(inputs)
         _check_model_scope(kind, inputs)
-        if inputs.get("camera_model") in CXD90045_STORAGE_IDS and kind in ("full_backup", "scoped_restore"):
+        model = inputs.get("camera_model", "ILCE-7M4")
+        raw_target = kind in ("full_backup", "scoped_restore") and model in CXD90045_STORAGE_IDS
+        if kind in ("full_backup", "scoped_restore") and model in ARM64_STORAGE_IDS:
+            # ARM64 legacy M4/R5 snapshots use verified.json + decrypted slots;
+            # only route a selected snapshot to raw storage when it is new-format.
+            raw_target = kind == "full_backup"
+            if kind == "scoped_restore":
+                from . import m3_storage
+                raw_target = m3_storage.resolve_snapshot(
+                    inputs["target_snapshot"], camera_model=model) is not None
+        if raw_target:
             return self._m3_prepare_storage(kind, inputs, output_dir, progress)
         if kind == "scoped_restore":
             inputs["target_snapshot"] = str(_restore_snapshot_folder(_path(inputs["target_snapshot"])))
@@ -1743,7 +1755,7 @@ class Backend:
             path = probe_dir / f"sector0-{uuid4().hex}.bin"
             try:
                 with self._bound_transport_factory(camera_model)() as transport:
-                    if transport.verify_product() != expected_fastboot_product(camera_model):
+                    if transport.verify_product() not in fastboot_products(camera_model):
                         raise ValueError("RAM Fastboot product changed")
                     if anchor is not None:
                         transport.read_region("nflasha", path, offset=0, length=512)
@@ -2029,7 +2041,7 @@ class Backend:
                     try:
                         try:
                             with self._bound_transport_factory(camera_model)() as transport:
-                                if transport.verify_product() != expected_fastboot_product(camera_model):
+                                if transport.verify_product() not in fastboot_products(camera_model):
                                     raise ValueError("capture RAM product changed")
                                 transport.read_region("nflasha", probe, offset=0, length=512)
                             if probe.read_bytes() != anchor:

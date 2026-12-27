@@ -957,7 +957,11 @@ private final class WorkerClient {
     ]
     @Published var sdModelsLoaded = false
     var cxd90045StorageModel: Bool { SDCamera.cxd90045StorageIDs.contains(sdCameraModel) }
-    var storageModelSupported: Bool { ["ILCE-7M4", "ILCE-7RM5"].contains(sdCameraModel) || cxd90045StorageModel }
+    var storageModelSupported: Bool {
+        if cxd90045StorageModel { return true }
+        if let platform = guidedSDModels[sdCameraModel]?["platform"] as? String { return platform == "arm64" }
+        return ["ILCE-7M4", "ILCE-7RM5"].contains(sdCameraModel)
+    }
     var usbFirmwareRecovery: Bool { sdCameraModel == "ILCE-7M3" }
     var supportsAdapterRecovery: Bool { usbFirmwareRecovery || guidedSDModels[sdCameraModel] != nil }
     var connectionCameraModel: String { sdCameraModel }
@@ -2542,7 +2546,7 @@ private struct ContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("CamRecovery15  v0.4.0")
+                Text("CamRecovery15  v0.5.0")
                     .font(.title2.bold())
                 Spacer()
                 Picker("语言 / Language", selection: $language) {

@@ -602,7 +602,12 @@ bind('confirmModel', () => {
   updateSDModelPresentation();
 });
 function cxd90045StorageModel() { return cxd90045StorageModels.includes(connectionCameraModel()); }
-function storageModelSupported() { return ['ILCE-7M4', 'ILCE-7RM5'].includes(connectionCameraModel()) || cxd90045StorageModel(); }
+function storageModelSupported() {
+  if (cxd90045StorageModel()) return true;
+  const meta = guidedSDModels.get(connectionCameraModel());
+  if (meta) return meta.platform === 'arm64';
+  return ['ILCE-7M4', 'ILCE-7RM5'].includes(connectionCameraModel());
+}
 function usbRecovery() { return byId('sdModel').value === 'ILCE-7M3'; }
 
 function officialInstructions() {
