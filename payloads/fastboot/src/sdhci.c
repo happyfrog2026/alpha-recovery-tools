@@ -371,6 +371,37 @@ int mmc_read_blocks(u32 start_block, void *buf, u32 nblocks)
                              MMC_ERR_XFER));
 }
 
+int mmc_read_ext_csd(void *buf)
+{
+    u32 *out = (u32 *)buf;
+    int ret, w;
+
+    ret = wait_inhibit(SDHCI_CMD_INHIBIT | SDHCI_DATA_INHIBIT);
+    if (ret)
+        return mmc_fail(ret);
+
+    write16(SDHCI_BLOCK_SIZE, 512);
+    write16(SDHCI_BLOCK_COUNT, 1);
+    write16(SDHCI_TRANSFER_MODE, SDHCI_TRNS_READ | SDHCI_TRNS_BLK_CNT_EN);
+    dsb();
+
+    ret = send_cmd(MMC_CMD_SEND_EXT_CSD, 0,
+                   SDHCI_CMD_RESP_SHORT | SDHCI_CMD_CRC_CHECK |
+                   SDHCI_CMD_INDEX_CHECK | SDHCI_CMD_DATA_PRESENT, 1);
+    if (ret)
+        return mmc_fail(ret);
+
+    ret = wait_int(SDHCI_INT_BUF_READ_RDY, CMD_TIMEOUT_TICKS,
+                   MMC_ERR_DATA_TIMEOUT);
+    if (ret)
+        return mmc_fail(ret);
+    for (w = 0; w < 512 / 4; w++)
+        *out++ = read32(SDHCI_BUFFER);
+
+    return mmc_fail(wait_int(SDHCI_INT_XFER_COMPLETE, CMD_TIMEOUT_TICKS,
+                             MMC_ERR_XFER));
+}
+
 int mmc_wait_ready(void)
 {
     u32 start = timer_ticks();

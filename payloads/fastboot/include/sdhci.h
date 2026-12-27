@@ -81,6 +81,7 @@
 #define MMC_CMD_SWITCH               6
 #define MMC_CMD_STOP_TRANSMISSION   12
 #define MMC_CMD_SEND_STATUS         13
+#define MMC_CMD_SEND_EXT_CSD         8
 #define MMC_CMD_READ_SINGLE_BLOCK   17
 #define MMC_CMD_READ_MULTIPLE_BLOCK 18
 #define MMC_CMD_WRITE_BLOCK         24
@@ -156,6 +157,9 @@ extern int mmc_ready;
 
 /* Select an eMMC hardware partition (PARTITION_ACCESS value). */
 int mmc_select_partition(u32 access);
+
+/* Read the 512-byte EXT_CSD (CMD8, SEND_EXT_CSD) into buf. */
+int mmc_read_ext_csd(void *buf);
 
 /* Read `nblocks` 512-byte blocks starting at `start_block` into `buf`. */
 int mmc_read_blocks(u32 start_block, void *buf, u32 nblocks);

@@ -393,6 +393,22 @@ static int pt_load(void)
  *   nflashaN               slot N of the SDM2 table, 1-indexed as the dump
  *                          script names them
  */
+/* The SDM2 extent is only a lower bound; EXT_CSD[212] SEC_COUNT is the
+ * physical user-area size. Read it once and cache it for this session. */
+static int nflasha_extent_from_ext_csd(u32 *out)
+{
+    static u8 ext_csd[512];
+    static int state;
+
+    if (state == 0) {
+        state = mmc_read_ext_csd(ext_csd) == MMC_OK ? 1 : -1;
+    }
+    if (state < 0)
+        return -1;
+    *out = le32(ext_csd + 212);
+    return *out ? 0 : -1;
+}
+
 static int resolve_part(const char *name, u32 *dev, u32 *start, u32 *sectors,
                         int *encrypted)
 {
@@ -424,6 +440,13 @@ static int resolve_part(const char *name, u32 *dev, u32 *start, u32 *sectors,
         n_part = PT_MAX_ENTRIES;
 
     if (*tail == 0) {                   /* bare "nflasha": whole user area */
+        u32 sec_count = 0;
+
+        if (nflasha_extent_from_ext_csd(&sec_count) == 0) {
+            *dev = 0; *start = 0; *sectors = sec_count;
+            return 0;
+        }
+        /* Fallback for an EXT_CSD read failure: the SDM2 end is a lower bound. */
         for (i = 0; i < n_part; i++) {
             const u8 *e = pt_buf + 32 + i * 16;
             u32 end;
@@ -1070,11 +1093,8 @@ static void cmd_partition(void)
     if (n_part > PT_MAX_ENTRIES)
         n_part = PT_MAX_ENTRIES;
 
-    /*
-     * "nflasha" is the whole user area. Its true size is EXT_CSD[212]
-     * SEC_COUNT, which is not readable from here, so what is printed is the
-     * highest start+count over valid entries -- a lower bound.
-     */
+    /* The SDM2 extent is only a lower bound; report the real physical user
+     * area from EXT_CSD[212] SEC_COUNT when the card returns it. */
     for (i = 0; i < n_part; i++) {
         const u8 *e = pt_buf + 32 + i * 16;
         u32 end;
@@ -1084,6 +1104,11 @@ static void cmd_partition(void)
         end = le32(e) + le32(e + 4);
         if (end > extent)
             extent = end;
+    }
+    {
+        u32 sec_count = 0;
+        if (nflasha_extent_from_ext_csd(&sec_count) == 0)
+            extent = sec_count;
     }
     pt_line("nflasha", 0, extent, "raw");
 
@@ -1843,9 +1868,9 @@ static void cmd_getvar(const char *name)
     } else if (str_eq(name, "version")) {
         fb_okay("0.5");
     } else if (str_eq(name, "product")) {
-        fb_okay("ILCE-7M4");
+        fb_okay("CXD90057-fastboot");
     } else if (str_eq(name, "serialno")) {
-        fb_okay("ILCE7M4-fastboot");
+        fb_okay("CXD90057-fastboot");
     } else if (str_eq(name, "max-download-size")) {
         n = str_append(line, 0, sizeof(line), "0x");
         n += hex_format(line + n, DOWNLOAD_MAX, 8);
