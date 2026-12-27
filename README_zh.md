@@ -55,15 +55,6 @@ flowchart TD
     G --> H
 ```
 
-## A7R III（ILCE-7RM3）说明
-
-- **支持范围**：对三个暴露区域做完整原始 eMMC 快照——容量由 EXT_CSD `SEC_COUNT` 得到的完整物理 `nflasha` 用户区，加 `nflashaB0`、`nflashaB1`——两次读取校验；恢复只写不同的 fragment 并立即读回。覆盖范围不依赖 SDM2 分区表。A7R III eMMC 为明文（SDM2 魔数 `82461.00`，字节单位），与 A7 IV 的 AES-XTS 加密不同，因此无需密钥派生。上游 A7R3 备份/恢复路线已由作者实机验证；与 A7 III 共用的容量修正 stage2 仍需一次 R3 实机确认。
-- **BootROM 引导**：CXD90045 使用共享的 CXD90045 解锁令牌；应用不需要选择 boot0 备份文件。
-
-- **注入时序**：注入结束后约 36 秒才会枚举 Fastboot，请耐心等待；检查连接完成后请勿长时间放置，A7R III 电源 MCU 的保活窗口约 4 分钟，超时会回到正常模式。
-- **cp-nor**：A7R III 三区模型中没有独立的 `cp-nor` 区域，恢复时跳过该项属预期行为。
-- **固件来源**：RP2040 推挽固件与 stage1/stage2 载荷来自 [Kevin2651486613/a7r3-toolkit](https://github.com/Kevin2651486613/a7r3-toolkit)（GPLv3），固定为提交 bfe803a4072bb41874832a58dac7932f5c7b53e0。仓库源码不分发固件，也不包含任何个人相机备份。
-
 ## 源码开发
 
 本次源码基线为 **0.5.3**。两端界面共用 Python JSONL 后端。
