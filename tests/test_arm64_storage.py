@@ -84,3 +84,46 @@ class Arm64StorageTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class FirmwareMarkerTests(unittest.TestCase):
+    def test_a1m2_version_model_nul_pair_is_recognised(self):
+        match = m.FIRMWARE_VERSION_MODEL_NUL.search(b'lens 1.00\x00ILCE-1M2')
+        self.assertEqual(match.groups(), (b'1.00', b'ILCE-1M2'))
+        self.assertIsNone(m.FIRMWARE_MODEL_VERSION.search(b'4.00\x00\x00ILCE-1M2'))
+
+    def test_a1m2_nul_pair_decrypts_through_fallback(self):
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        key = b'k' * 16 + b'z' * 16; sector = 100
+        plain = b'x' * 32 + b'4.00\x00\x00\x00\x00ILCE-1M2\x00' + b'y' * (512 - 32 - 24)
+        encryptor = Cipher(algorithms.AES(key), modes.XTS(sector.to_bytes(16, 'little'))).encryptor()
+        sealed = encryptor.update(plain) + encryptor.finalize()
+        def read_range(folder, nflasha, offset, length):
+            if offset == 0 and length == 4096:
+                return b'0' * 4096
+            self.assertEqual((offset, length), (sector * 512, 512))
+            return sealed
+        row = {'camera_model': 'ILCE-1M2', 'regions': {'nflasha': {'segments': []}}}
+        with tempfile.TemporaryDirectory() as folder, \
+             patch.object(m, '_range_from_nflasha', side_effect=read_range), \
+             patch('recovery_tool.decrypt_snapshot.table', return_value=[{'start_sector': sector, 'bytes': 512}]), \
+             patch('recovery_tool.decrypt_snapshot.derive_key', return_value=key):
+            identity = m.identify_firmware_model(Path(folder), row)
+            self.assertEqual(identity, {'camera_model': 'ILCE-1M2', 'firmware_version': '4.00'})
+            self.assertEqual(list(Path(folder).glob('sdm2-head-*.bin')), [])
+
+    def test_setting_name_fallback_has_model_without_version(self):
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+        key = b'k' * 16 + b'z' * 16; sector = 77
+        plain = b'x' * 20 + b'Name = ILCE-1M2\x00' + b'y' * (512 - 20 - 18)
+        encryptor = Cipher(algorithms.AES(key), modes.XTS(sector.to_bytes(16, 'little'))).encryptor()
+        sealed = encryptor.update(plain) + encryptor.finalize()
+        def read_range(folder, nflasha, offset, length):
+            return b'0' * 4096 if offset == 0 else sealed
+        row = {'camera_model': 'ILCE-1M2', 'regions': {'nflasha': {'segments': []}}}
+        with tempfile.TemporaryDirectory() as folder, \
+             patch.object(m, '_range_from_nflasha', side_effect=read_range), \
+             patch('recovery_tool.decrypt_snapshot.table', return_value=[{'start_sector': sector, 'bytes': 512}]), \
+             patch('recovery_tool.decrypt_snapshot.derive_key', return_value=key):
+            self.assertEqual(m.identify_firmware_model(Path(folder), row),
+                             {'camera_model': 'ILCE-1M2', 'firmware_version': None})

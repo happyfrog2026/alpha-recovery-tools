@@ -642,25 +642,6 @@ const guidedSDModels = new Map([['ILCE-7M4', {hardware_tested: true, card_slot: 
 function connectionCameraModel() {
   return byId('sdModel').value;
 }
-function chooseBoot0(destinationId) {
-  return async () => {
-    const selected = await window.camera.choose('boot0');
-    if (!selected) return;
-    state.boot0 = selected;
-    setText(destinationId, selected);
-    setText('boot0Path', selected);
-    setText('connectionBoot0Path', selected);
-  };
-}
-bind('chooseBoot0', chooseBoot0('boot0Path'));
-bind('chooseConnectionBoot0', chooseBoot0('connectionBoot0Path'));
-function refreshA7r3Boot0UI() {
-  const isA7r3 = cxd90045StorageModel();
-  byId('a7r3ConnectionBoot0').hidden = !isA7r3;
-  byId('a7r3Boot0').hidden = !isA7r3;
-}
-byId('sdModel').addEventListener('change', refreshA7r3Boot0UI);
-refreshA7r3Boot0UI();
 function guidedSlotText(text) {
   return guidedSDModels.get(byId('sdModel').value)?.card_slot === 'B' ? text.replaceAll('卡槽 1', '卡槽 B').replaceAll('槽 1', '槽 B').replaceAll('slot 1', 'slot B') : text;
 }

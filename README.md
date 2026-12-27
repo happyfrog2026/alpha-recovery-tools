@@ -2,7 +2,7 @@
 
 English | [简体中文](README_zh.md)
 
-CamRecovery15 **v0.5.1** supports raw full-eMMC backup and restore. On CXD90045 models (α7 III, α7R III and α7R IVA verified; the remaining CXD90045 entries experimental) it uses the shared ARM32 raw route. On ARM64 models it uses one generic CXD90057 fastboot payload: α7 IV and α7R V are hardware-validated; the α1, α7S III, α1 II, α9 III, FX3, FX3A, FX2, FX30 and FX6 entries are experimental for raw storage and still need physical confirmation. The path reads the complete physical `nflasha` user area using EXT_CSD SEC_COUNT plus boot0 and boot1, double-read verifies it, and reads the body model from the firmware version marker rather than trusting `getvar:product`.
+CamRecovery15 **v0.5.2** supports raw full-eMMC backup and restore. On CXD90045 models (α7 III, α7R III and α7R IVA verified; the remaining CXD90045 entries experimental) it uses the shared ARM32 raw route. On ARM64 models it uses one generic CXD90057 fastboot payload: α7 IV and α7R V are hardware-validated; the α1, α7S III, α1 II, α9 III, FX3, FX3A, FX2, FX30 and FX6 entries are experimental for raw storage and still need physical confirmation. The path reads the complete physical `nflasha` user area using EXT_CSD SEC_COUNT plus boot0 and boot1, double-read verifies it, and reads the body model from the firmware version marker (including the NUL-paired format used by the α1 II) rather than trusting `getvar:product`.
 
 Guided SD recovery is also available experimentally for the α1, α7S III, α1 II, α9 III, FX3, FX3A, FX2, FX30 and FX6. The α1 II, α9 III, FX2 and FX3A guided entries use the closest reviewed CXD90057 initrd as an experimental alias because no same-model updater P1 is published; real-hardware verification is required.
 
@@ -60,43 +60,15 @@ flowchart TD
 ## A7R III (ILCE-7RM3) notes
 
 - **Supported scope**: a full raw eMMC snapshot of the three exposed regions — the complete physical `nflasha` user area sized from EXT_CSD `SEC_COUNT`, plus `nflashaB0` and `nflashaB1` — double-read verified, with fragment diff restore and immediate readback. Coverage does not depend on the SDM2 partition table. A7R III eMMC is plaintext (SDM2 magic `82461.00`, byte-unit), unlike the AES-XTS encrypted A7 IV, so no key derivation is needed. The upstream A7R3 backup/restore route was hardware-verified by its author; the capacity-corrected stage2 shared with the A7 III still needs one R3 re-confirmation.
-- **Unlock value**: unique per camera, derived by the tools from the 8-byte `(V, C)` pair at `boot0` offset `0x200` satisfying `crc32(V || C) == 0xFFFFFFFF`. It is never hardcoded or written to disk. Select your own `boot0` backup on the connection and backup pages.
+- **BootROM bootstrap**: CXD90045 uses the shared CXD90045 unlock token; no boot0 backup file or boot0 selection is required in the app.
 
-### Getting boot0 for the first time
-
-There is a chicken-and-egg problem: BootROM injection needs the per-camera unlock value `V`, `V` lives in `boot0`, and `boot0` (`nflashaB0`) can only be read once fastboot is up — which requires injection. **The way out is a read-only USB service-mode (Senser) export that needs neither the Pico injector nor the unlock value:**
-
-1. Clone [a7r3-toolkit](https://github.com/Kevin2651486613/a7r3-toolkit) and install its dependencies: `pip install -r requirements.txt` (Python 3.10+).
-2. Set the camera USB connection mode to **Mass Storage** (`054C:0BFF`), power off, plug in a data USB cable, then power on.
-3. Open PowerShell **as Administrator** in `a7r3-toolkit\linux`:
-
-```powershell
-python -B .\host\a7r3_win_driver.py install-msc
-python -B .\host\a7r3_terminal_server.py --owner-authorized-exec --session-dir session\boot0 --idle-timeout 3600
-```
-
-4. Leave that window running and open a **second PowerShell** in the same directory to export only `nflashaB0` in one pass (4 MiB, `filecontrol` mode performs zero writes on the camera, takes tens of seconds):
-
-```powershell
-python -B .\host\a7r3_terminal_client.py --request-json '{"action":"raw-backup","mode":"filecontrol","passes":1,"regions":["nflashaB0"]}'
-python -B .\host\a7r3_terminal_client.py --request-json '{"action":"close"}'
-```
-
-5. The first command returns a JSON with `backup_dir`; `nflashaB0.read1.bin` inside it is the boot0 image. Select it on the connection and backup pages in Camera Recovery.
-6. Power off the camera, wait until the access lamp goes out, unplug USB, remove the battery for about 30 seconds, then restore the native USB driver:
-
-```powershell
-python -B .\host\a7r3_win_driver.py restore
-```
-
-> If the camera can already reach fastboot, `fastboot fetch nflashaB0 nflashaB0.bin` yields the same file. boot0 is per-camera private data: only export and keep your own camera's backup, and never share or upload it.
 - **Injection timing**: Fastboot enumerates roughly 36 seconds after injection; please wait patiently. Do not leave the session idle after check connection — the A7R III power MCU keepalive window is about 4 minutes, after which the camera returns to normal mode.
 - **cp-nor**: the A7R III three-region model has no separate `cp-nor` region; skipping it during restore is expected.
 - **Firmware source**: the RP2040 push-pull firmware and stage1/stage2 payloads come from [Kevin2651486613/a7r3-toolkit](https://github.com/Kevin2651486613/a7r3-toolkit) (GPLv3), pinned at bfe803a4072bb41874832a58dac7932f5c7b53e0. No firmware or per-camera backup is distributed as source in this repository.
 
 ## Source development
 
-This source baseline is **0.5.1**. The desktop frontends use a shared Python JSONL worker.
+This source baseline is **0.5.2**. The desktop frontends use a shared Python JSONL worker.
 
 - `native/CameraRecoveryApp.swift` — macOS SwiftUI frontend.
 - `windows/app/` — Windows Electron frontend.

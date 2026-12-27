@@ -156,6 +156,11 @@ class Session:
 
 
 FIRMWARE_MODEL_VERSION = re.compile(rb'(?:ILCE|ILME)-[A-Z0-9]+[ \t]+v[0-9]+\.[0-9]+')
+# Some bodies (ILCE-1M2) store the firmware version and model as two adjacent
+# NUL-terminated strings in WBI2 instead of the A7M4-style "ILCE-7M4 v3.00".
+FIRMWARE_VERSION_MODEL_NUL = re.compile(
+    rb'(?<![0-9.])([0-9]+\.[0-9]{2})\x00{1,32}((?:ILCE|ILME)-[A-Z0-9]+)')
+FIRMWARE_NAME_FIELD = re.compile(rb'Name\s*=\s*((?:ILCE|ILME)-[A-Z0-9]+)')
 FIRMWARE_SCAN_LIMIT = 64 * 1024 * 1024
 
 
@@ -187,17 +192,31 @@ def identify_firmware_model(folder, row):
     if not nflasha:
         return None
     header = _range_from_nflasha(folder, nflasha, 0, 4096)
-    with tempfile.NamedTemporaryFile(dir=folder, prefix='sdm2-head-', suffix='.bin') as stream:
-        stream.write(header)
-        # decrypt_snapshot.table checks the partition extents against file size.
-        # A sparse temp file gives it that size without copying the eMMC data.
-        stream.truncate(sum(s['bytes'] for s in nflasha['segments']))
-        stream.flush()
+    temp_name = None
+    try:
+        # Close the file before decrypt_snapshot.table reopens it by path:
+        # Windows refuses that reopen while the writer handle is still open.
+        with tempfile.NamedTemporaryFile(dir=folder, prefix='sdm2-head-',
+                                         suffix='.bin', delete=False) as stream:
+            stream.write(header)
+            # decrypt_snapshot.table checks the partition extents against file
+            # size. A sparse temp file gives it that size without copying eMMC.
+            stream.truncate(sum(s['bytes'] for s in nflasha['segments']))
+            stream.flush()
+            temp_name = Path(stream.name)
         try:
-            entries = decrypt_snapshot.table(Path(stream.name), camera_model=row.get('camera_model'))
+            entries = decrypt_snapshot.table(temp_name, camera_model=row.get('camera_model'))
         except RuntimeError:
             return None
+    finally:
+        if temp_name is not None:
+            try:
+                temp_name.unlink(missing_ok=True)
+            except OSError:
+                pass
     key = decrypt_snapshot.derive_key()
+    null_candidates = set()
+    name_candidates = set()
     for entry in entries:
         remaining = min(entry['bytes'], FIRMWARE_SCAN_LIMIT)
         offset = 0
@@ -216,8 +235,23 @@ def identify_firmware_model(folder, row):
                 text = match.group(0).decode('ascii', 'strict')
                 model, version = text.rsplit(' v', 1)
                 return {'camera_model': model, 'firmware_version': version}
+            for match in FIRMWARE_VERSION_MODEL_NUL.finditer(carry + plain):
+                null_candidates.add((match.group(2).decode('ascii', 'strict'),
+                                     match.group(1).decode('ascii', 'strict')))
+            for match in FIRMWARE_NAME_FIELD.finditer(carry + plain):
+                name_candidates.add(match.group(1).decode('ascii', 'strict'))
             carry = bytes(plain[-64:])
             offset += count; remaining -= count
+    if len(null_candidates) == 1:
+        model, version = next(iter(null_candidates))
+        return {'camera_model': model, 'firmware_version': version}
+    # Last resort for layouts that expose only /setting's Name field. If both
+    # a NUL-paired candidate and a name field exist they must agree.
+    if len(name_candidates) == 1:
+        model = next(iter(name_candidates))
+        if not null_candidates or all(item[0] == model for item in null_candidates):
+            version = next(iter(null_candidates))[1] if len(null_candidates) == 1 else None
+            return {'camera_model': model, 'firmware_version': version}
     return None
 
 

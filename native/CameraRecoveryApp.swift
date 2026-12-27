@@ -2524,15 +2524,6 @@ private struct ContentView: View {
         if panel.runModal() == .OK, let url = panel.url { completion(url) }
     }
 
-    private func chooseBoot0(_ completion: (URL) -> Void) {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = false
-        panel.canChooseFiles = true
-        panel.allowsMultipleSelection = false
-        panel.prompt = t("选择 boot0 备份")
-        if panel.runModal() == .OK, let url = panel.url { completion(url) }
-    }
-
     private func chooseMountedCard(_ completion: (URL) -> Void) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -2546,7 +2537,7 @@ private struct ContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("CamRecovery15  v0.5.1")
+                Text("CamRecovery15  v0.5.2")
                     .font(.title2.bold())
                 Spacer()
                 Picker("语言 / Language", selection: $language) {
@@ -2719,11 +2710,6 @@ private struct ContentView: View {
                     .foregroundStyle(model.dataVerified ? .green : .primary)
                 Text(t("相机当前模式：\(model.currentModeState)"))
                 Text(t(model.connectionMessage)).foregroundStyle(.secondary)
-                if model.cxd90045StorageModel {
-                    Text(model.boot0Path?.path ?? t("尚未选择 boot0 备份（nflashaB0.read1.bin）。"))
-                        .lineLimit(1).font(.caption)
-                    Button(t("选择 boot0 备份…")) { chooseBoot0 { model.boot0Path = $0 } }.disabled(model.busy)
-                }
                 Button(t("检查连接")) { model.checkConnection() }.buttonStyle(.borderedProminent).disabled(model.busy)
             }.frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -2925,11 +2911,6 @@ private struct ContentView: View {
                 if let job = model.backupJobPath { Text(t("最近任务目录：") + job).font(.caption).textSelection(.enabled) }
                 Toggle(t("相机电量充足，电脑保持唤醒"), isOn: $model.powerConfirmed)
                 Toggle(t("保存位置有足够空间"), isOn: $model.spaceConfirmed)
-                if model.cxd90045StorageModel {
-                    Text(model.boot0Path?.path ?? t("尚未选择 boot0 备份（nflashaB0.read1.bin）。"))
-                        .lineLimit(1).font(.caption)
-                    Button(t("选择 boot0 备份…")) { chooseBoot0 { model.boot0Path = $0 } }.disabled(model.busy)
-                }
                 Button(t("只检查 Multi 转接头")) { model.probeControlForTask() }.disabled(model.busy)
                 Button(t("开始备份")) { model.startBackup() }.buttonStyle(.borderedProminent).disabled(model.busy || !model.storageModelSupported)
                 if let started = model.backupStartedAt {

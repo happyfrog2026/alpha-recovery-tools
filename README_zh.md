@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-CamRecovery15 **v0.5.1** 支持整片 eMMC 原始备份和恢复。CXD90045 机型（α7 III、α7R III、α7R IVA 已验证；其余 CXD90045 入口为试验性）使用共享的 ARM32 原始路径。ARM64 机型使用一份通用的 CXD90057 fastboot payload：α7 IV 与 α7R V 已实机验证；α1、α7S III、α1 II、α9 III、FX3、FX3A、FX2、FX30、FX6 的原始存储入口为试验性，仍需实机确认。路径从 EXT_CSD SEC_COUNT 读取完整物理 `nflasha` 用户区，加 boot0、boot1 双读校验，并从固件版本标记读取实际机型，而不是信任 `getvar:product`。
+CamRecovery15 **v0.5.2** 支持整片 eMMC 原始备份和恢复。CXD90045 机型（α7 III、α7R III、α7R IVA 已验证；其余 CXD90045 入口为试验性）使用共享的 ARM32 原始路径。ARM64 机型使用一份通用的 CXD90057 fastboot payload：α7 IV 与 α7R V 已实机验证；α1、α7S III、α1 II、α9 III、FX3、FX3A、FX2、FX30、FX6 的原始存储入口为试验性，仍需实机确认。路径从 EXT_CSD SEC_COUNT 读取完整物理 `nflasha` 用户区，加 boot0、boot1 双读校验，并从固件版本标记（包括 α1 II 使用的 NUL 分隔格式）读取实际机型，而不是信任 `getvar:product`。
 
 α1、α7S III、α1 II、α9 III、FX3、FX3A、FX2、FX30 和 FX6 也继续提供试验性 SD 卡引导恢复。α1 II、α9 III、FX2、FX3A 目前没有同型号官方更新器 P1，仅以最接近的 CXD90057 initrd 作为试验性替代，需实机验证。
 
@@ -60,43 +60,15 @@ flowchart TD
 ## A7R III（ILCE-7RM3）说明
 
 - **支持范围**：对三个暴露区域做完整原始 eMMC 快照——容量由 EXT_CSD `SEC_COUNT` 得到的完整物理 `nflasha` 用户区，加 `nflashaB0`、`nflashaB1`——两次读取校验；恢复只写不同的 fragment 并立即读回。覆盖范围不依赖 SDM2 分区表。A7R III eMMC 为明文（SDM2 魔数 `82461.00`，字节单位），与 A7 IV 的 AES-XTS 加密不同，因此无需密钥派生。上游 A7R3 备份/恢复路线已由作者实机验证；与 A7 III 共用的容量修正 stage2 仍需一次 R3 实机确认。
-- **解锁值**：逐机唯一，由 tools 从 `boot0` 偏移 `0x200` 的 8 字节 `(V, C)` 校验并提取（满足 `crc32(V || C) == 0xFFFFFFFF`），不硬编码、不落盘。请在连接页与备份页选择自己的 `boot0` 备份文件。
+- **BootROM 引导**：CXD90045 使用共享的 CXD90045 解锁令牌；应用不需要选择 boot0 备份文件。
 
-### 首次获取 boot0（第一次使用必须先做）
-
-这里有个先有鸡还是先有蛋的问题：BootROM 注入需要逐机解锁值 `V`，`V` 来自 `boot0`；而 `boot0` 存在相机 eMMC 的 `nflashaB0` 区域，读取它又需要先进入 fastboot（也就是先注入）。**破局办法是走 USB 服务模式（Senser）只读导出，不需要 Pico 注入，也不需要解锁值**：
-
-1. 克隆 [a7r3-toolkit](https://github.com/Kevin2651486613/a7r3-toolkit)，安装依赖：`pip install -r requirements.txt`（需 Python 3.10+）。
-2. 相机 USB 连接模式设为 **Mass Storage**（`054C:0BFF`），关机后接好 USB 数据线再开机。
-3. **以管理员身份**打开 PowerShell，进入 `a7r3-toolkit\linux` 目录：
-
-```powershell
-python -B .\host\a7r3_win_driver.py install-msc
-python -B .\host\a7r3_terminal_server.py --owner-authorized-exec --session-dir session\boot0 --idle-timeout 3600
-```
-
-4. 保持上面窗口运行，**另开一个 PowerShell** 进入同一目录，只导出 `nflashaB0` 一遍（4 MiB，`filecontrol` 模式相机侧零写入，约几十秒）：
-
-```powershell
-python -B .\host\a7r3_terminal_client.py --request-json '{"action":"raw-backup","mode":"filecontrol","passes":1,"regions":["nflashaB0"]}'
-python -B .\host\a7r3_terminal_client.py --request-json '{"action":"close"}'
-```
-
-5. 第一条命令返回的 JSON 里有 `backup_dir`，其中的 `nflashaB0.read1.bin` 就是所需 boot0；在 Camera Recovery 的连接页和备份页选择它即可。
-6. 关闭相机、等访问灯熄灭、拔掉 USB、取出电池约 30 秒，然后恢复原生 USB 驱动：
-
-```powershell
-python -B .\host\a7r3_win_driver.py restore
-```
-
-> 已经能通过 fastboot 读取的相机，也可以直接用 `fastboot fetch nflashaB0 nflashaB0.bin` 取得同一文件。boot0 是逐机私有数据，请只导出并保存自己相机的备份，不要分享或上传。
 - **注入时序**：注入结束后约 36 秒才会枚举 Fastboot，请耐心等待；检查连接完成后请勿长时间放置，A7R III 电源 MCU 的保活窗口约 4 分钟，超时会回到正常模式。
 - **cp-nor**：A7R III 三区模型中没有独立的 `cp-nor` 区域，恢复时跳过该项属预期行为。
 - **固件来源**：RP2040 推挽固件与 stage1/stage2 载荷来自 [Kevin2651486613/a7r3-toolkit](https://github.com/Kevin2651486613/a7r3-toolkit)（GPLv3），固定为提交 bfe803a4072bb41874832a58dac7932f5c7b53e0。仓库源码不分发固件，也不包含任何个人相机备份。
 
 ## 源码开发
 
-本次源码基线为 **0.5.1**。两端界面共用 Python JSONL 后端。
+本次源码基线为 **0.5.2**。两端界面共用 Python JSONL 后端。
 
 - `native/CameraRecoveryApp.swift` — Mac SwiftUI 界面。
 - `windows/app/` — Windows Electron 界面。

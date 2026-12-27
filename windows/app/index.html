@@ -35,7 +35,6 @@
         <div class="card"><h2>连接示意图</h2><img class="wiring" data-artwork="compact-full" src="artwork/compact-full.png" alt="Multi 接相机，USB 1 和 USB 2 接电脑"><p>先将 Multi 插头接相机、USB 1 和 USB 2 的 USB-C 插头接电脑；再打开相机，立即点击“检查连接”进入临时恢复模式并读取 USB 2。</p>
           <div class="actions"><button class="primary" id="checkConnection">检查连接</button><button id="probeControl" hidden>只检查转接头</button></div>
           <div id="connectionProgress" class="restore-stage" role="status" hidden><span class="spinner" aria-hidden="true"></span><span id="connectionProgressText">正在检查连接…</span></div>
-          <div id="a7r3ConnectionBoot0" hidden><label>A7R III boot0 备份（nflashaB0.read1.bin）</label><div class="actions"><button id="chooseConnectionBoot0">选择 boot0 备份</button></div><p class="selection" id="connectionBoot0Path">尚未选择 boot0 备份。</p></div>
           <p class="result" id="connectionResult">尚未检查。</p>
           <div class="stability-check">
             <h3>连接稳定性测试</h3>
@@ -111,7 +110,6 @@
         <div class="card"><h2>备份相机</h2><p>备份进度按本机实测时间估算，验证完成后显示 100%。</p><p>继续已有备份时，请选择原备份任务目录。</p>
           <div class="actions"><button id="chooseBackup">选择保存位置</button><button id="chooseBackupJob" hidden>选择已有备份任务</button></div><p id="recentBackup"></p><p class="selection" id="backupPath">尚未选择保存位置。</p>
           <label><input type="checkbox" id="backupPower">相机电量充足，电脑保持唤醒</label><label><input type="checkbox" id="backupSpace"> 保存位置有足够空间</label>
-          <div id="a7r3Boot0" hidden><label>A7R III boot0 备份（nflashaB0.read1.bin）</label><div class="actions"><button id="chooseBoot0">选择 boot0 备份</button></div><p class="selection" id="boot0Path">尚未选择 boot0 备份。</p></div>
           <div class="actions"><button id="backupControl">只检查转接头</button><button class="primary" id="startBackup">开始备份</button></div>
           <p id="backupTimer" class="timer"></p><progress id="backupProgress" max="1" value="0" hidden></progress><p class="result" id="backupResult">尚未开始。</p>
           <div id="backupRecovery" class="outcome" hidden>
