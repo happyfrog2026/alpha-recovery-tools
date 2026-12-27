@@ -20,10 +20,12 @@ macOS DMG 需要 Apple 芯片的 macOS 13.0 或更高版本。
 
 - 电量充足的相机、基于 RP2040 的 Multi 转接板，以及两条支持数据传输的 USB 线。
 - **有焊接经验的用户** — 可以制作[工程线](https://github.com/DavidBuchanan314/ILCE-7M4-RE/blob/main/images/multi_breakout.jpg)。
-- **一般用户** — 可在 **闲鱼**搜索 **Multi 15-Pin Breakout (M15PB1)**（蓝色土豆）。现成转接板接线方便，信号稳定。
+- **一般用户** — 闲鱼已停止售卖。请在 **PDD** 搜索 **蓝色土豆的铺子**：<https://mobile.yangkeduo.com/goods2.html?goods_id=1031631341184>
 - 保存完整备份所需的磁盘空间。无备份恢复需要与机型匹配的索尼原始固件包。α7 III 通过 USB 传输，其他支持的机型还需准备存储卡。
 
 ## 开始使用
+
+最新逐步操作文档：<https://tcnoklpuidyz.feishu.cn/wiki/Ma3fwQSGniXIkYk9KvlcSPcnngc>
 
 1. 在窗口顶部选择相机型号。相机无法开机时，可查看机身标签。更换机型后，请重新检查转接头和连接。
 2. 打开**准备 Multi 转接头**，将 **USB 1（RP2040）**接到电脑。如果出现提示，先断开 USB 1，按住 RP2040 的 **BOOT** 键，接回 USB 1，松开 BOOT，再点击**检查转接头**。
