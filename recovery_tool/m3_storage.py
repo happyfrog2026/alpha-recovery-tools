@@ -301,8 +301,17 @@ def backup(snapshot_dir, connect, progress=None, camera_model="ILCE-7M3"):
         if camera_model in ARM64_STORAGE_IDS:
             identity = identify_firmware_model(folder, row)
             if identity is None:
+                emit(progress, 'firmware_model_checked',
+                     f"Firmware model unreadable; selected={camera_model}; result=UNREADABLE",
+                     selected_model=camera_model, firmware_model=None, matched=False)
                 raise ValueError('Could not read the camera model from firmware; snapshot is not verified')
-            if identity['camera_model'] != camera_model:
+            matched = identity['camera_model'] == camera_model
+            emit(progress, 'firmware_model_checked',
+                 f"Firmware model check: selected={camera_model}; read={identity['camera_model']}; "
+                 f"firmware_version={identity['firmware_version']}; result={'MATCH' if matched else 'MISMATCH'}",
+                 selected_model=camera_model, firmware_model=identity['camera_model'],
+                 firmware_version=identity['firmware_version'], matched=matched)
+            if not matched:
                 raise ValueError(f"Firmware model {identity['camera_model']} differs from selected {camera_model}")
             row.update(firmware_model=identity['camera_model'],
                        firmware_version=identity['firmware_version'])

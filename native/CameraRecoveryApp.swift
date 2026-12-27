@@ -2546,7 +2546,7 @@ private struct ContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("CamRecovery15  v0.5.0")
+                Text("CamRecovery15  v0.5.1")
                     .font(.title2.bold())
                 Spacer()
                 Picker("语言 / Language", selection: $language) {

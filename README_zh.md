@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-CamRecovery15 **v0.5.0** 支持整片 eMMC 原始备份和恢复。CXD90045 机型（α7 III、α7R III、α7R IVA 已验证；其余 CXD90045 入口为试验性）使用共享的 ARM32 原始路径。ARM64 机型使用一份通用的 CXD90057 fastboot payload：α7 IV 与 α7R V 已实机验证；α1、α7S III、α1 II、α9 III、FX3、FX3A、FX2、FX30、FX6 的原始存储入口为试验性，仍需实机确认。路径从 EXT_CSD SEC_COUNT 读取完整物理 `nflasha` 用户区，加 boot0、boot1 双读校验，并从固件版本标记读取实际机型，而不是信任 `getvar:product`。
+CamRecovery15 **v0.5.1** 支持整片 eMMC 原始备份和恢复。CXD90045 机型（α7 III、α7R III、α7R IVA 已验证；其余 CXD90045 入口为试验性）使用共享的 ARM32 原始路径。ARM64 机型使用一份通用的 CXD90057 fastboot payload：α7 IV 与 α7R V 已实机验证；α1、α7S III、α1 II、α9 III、FX3、FX3A、FX2、FX30、FX6 的原始存储入口为试验性，仍需实机确认。路径从 EXT_CSD SEC_COUNT 读取完整物理 `nflasha` 用户区，加 boot0、boot1 双读校验，并从固件版本标记读取实际机型，而不是信任 `getvar:product`。
 
 α1、α7S III、α1 II、α9 III、FX3、FX3A、FX2、FX30 和 FX6 也继续提供试验性 SD 卡引导恢复。α1 II、α9 III、FX2、FX3A 目前没有同型号官方更新器 P1，仅以最接近的 CXD90057 initrd 作为试验性替代，需实机验证。
 
@@ -96,7 +96,7 @@ python -B .\host\a7r3_win_driver.py restore
 
 ## 源码开发
 
-本次源码基线为 **0.5.0**。两端界面共用 Python JSONL 后端。
+本次源码基线为 **0.5.1**。两端界面共用 Python JSONL 后端。
 
 - `native/CameraRecoveryApp.swift` — Mac SwiftUI 界面。
 - `windows/app/` — Windows Electron 界面。

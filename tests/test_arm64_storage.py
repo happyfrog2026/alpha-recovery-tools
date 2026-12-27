@@ -33,7 +33,15 @@ class Arm64StorageTests(unittest.TestCase):
         self.identity_mock = self.identity.start(); self.addCleanup(self.identity.stop)
 
     def test_arm64_raw_schema_model_and_restore(self):
-        result = m.backup(self.snapshot, self.connect, camera_model='ILCE-7M4')
+        events = []
+        result = m.backup(self.snapshot, self.connect, camera_model='ILCE-7M4',
+                          progress=events.append)
+        check = next(e for e in events if e['stage'] == 'firmware_model_checked')
+        self.assertEqual((check['selected_model'], check['firmware_model'],
+                          check['firmware_version'], check['matched']),
+                         ('ILCE-7M4', 'ILCE-7M4', '3.00', True))
+        self.assertIn('read=ILCE-7M4', check['message'])
+        self.assertIn('result=MATCH', check['message'])
         row = json.loads((self.snapshot / 'snapshot.json').read_text())
         self.assertEqual(row['schema'], m.ARM64_SCHEMA)
         self.assertEqual(row['firmware_model'], 'ILCE-7M4')
@@ -48,8 +56,14 @@ class Arm64StorageTests(unittest.TestCase):
 
     def test_firmware_model_mismatch_blocks_verification(self):
         self.identity_mock.return_value = {'camera_model': 'ILCE-7RM5', 'firmware_version': '4.00'}
+        events = []
         with self.assertRaisesRegex(ValueError, 'Firmware model ILCE-7RM5 differs'):
-            m.backup(self.snapshot, self.connect, camera_model='ILCE-7M4')
+            m.backup(self.snapshot, self.connect, camera_model='ILCE-7M4',
+                     progress=events.append)
+        check = next(e for e in events if e['stage'] == 'firmware_model_checked')
+        self.assertFalse(check['matched'])
+        self.assertEqual(check['firmware_model'], 'ILCE-7RM5')
+        self.assertIn('result=MISMATCH', check['message'])
         self.assertFalse(json.loads((self.snapshot / 'snapshot.json').read_text())['complete'])
 
     def test_arm64_backend_prepares_a_raw_task_without_pair_pins(self):
