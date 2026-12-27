@@ -34,7 +34,10 @@ class GuidedModelMetadataTests(unittest.TestCase):
                 self.assertEqual(rows[model]['platform'], 'arm64')
                 self.assertFalse(rows[model]['hardware_tested'])
         self.assertEqual(get_sd_model('ILCE-1M2').initrd_asset,
-                         get_sd_model('ILCE-1').initrd_asset)
+                         ('stock-a1m2-400-initrd.img', 9_523_200,
+                          '1dbcf15375e067794d75f32d142e1f48cbfc356f279d7986a2e9f9e566cb1fe8'))
+        self.assertNotEqual(get_sd_model('ILCE-1M2').initrd_asset,
+                            get_sd_model('ILCE-1').initrd_asset)
         self.assertEqual(get_sd_model('ILCE-9M3').initrd_asset,
                          get_sd_model('ILCE-1').initrd_asset)
         self.assertEqual(get_sd_model('ILME-FX2').initrd_asset,

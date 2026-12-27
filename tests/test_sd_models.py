@@ -32,7 +32,7 @@ P1_FIXTURES = {
     "ILME-FX3": "historical/FX3/2.05/nflasha1",
     # These four guided entries are experimental aliases to the reviewed
     # family initrd until a same-model updater P1 becomes available.
-    "ILCE-1M2": "historical/A1/1.35/nflasha1",
+    "ILCE-1M2": "A1M2/p1/nflasha1",
     "ILCE-9M3": "historical/A1/1.35/nflasha1",
     "ILME-FX2": "historical/FX3/2.05/nflasha1",
     "ILME-FX3A": "historical/FX3/2.05/nflasha1",

@@ -2,9 +2,9 @@
 
 English | [简体中文](README_zh.md)
 
-CamRecovery15 **v0.5.2** supports raw full-eMMC backup and restore. On CXD90045 models (α7 III, α7R III and α7R IVA verified; the remaining CXD90045 entries experimental) it uses the shared ARM32 raw route. On ARM64 models it uses one generic CXD90057 fastboot payload: α7 IV and α7R V are hardware-validated; the α1, α7S III, α1 II, α9 III, FX3, FX3A, FX2, FX30 and FX6 entries are experimental for raw storage and still need physical confirmation. The path reads the complete physical `nflasha` user area using EXT_CSD SEC_COUNT plus boot0 and boot1, double-read verifies it, and reads the body model from the firmware version marker (including the NUL-paired format used by the α1 II) rather than trusting `getvar:product`.
+CamRecovery15 **v0.5.3** supports raw full-eMMC backup and restore. On CXD90045 models (α7 III, α7R III and α7R IVA verified; the remaining CXD90045 entries experimental) it uses the shared ARM32 raw route. On ARM64 models it uses one generic CXD90057 fastboot payload: α7 IV and α7R V are hardware-validated, and α1 II has completed a hardware-verified raw full backup (its write path still awaits hardware testing); the α1, α7S III, α9 III, FX3, FX3A, FX2, FX30 and FX6 entries are experimental for raw storage and still need physical confirmation. The path reads the complete physical `nflasha` user area using EXT_CSD SEC_COUNT plus boot0 and boot1, double-read verifies it, and reads the body model from the firmware version marker (including the NUL-paired format used by the α1 II) rather than trusting `getvar:product`.
 
-Guided SD recovery is also available experimentally for the α1, α7S III, α1 II, α9 III, FX3, FX3A, FX2, FX30 and FX6. The α1 II, α9 III, FX2 and FX3A guided entries use the closest reviewed CXD90057 initrd as an experimental alias because no same-model updater P1 is published; real-hardware verification is required.
+Guided SD recovery is also available experimentally for the α1, α7S III, α1 II, α9 III, FX3, FX3A, FX2, FX30 and FX6. The α1 II now uses its own v4.00 P1 initrd, extracted from its full-backup `nflasha1`; its SD recovery still awaits hardware validation. The α9 III, FX2 and FX3A guided entries use the closest reviewed CXD90057 initrd as an experimental alias because no same-model updater P1 is published; real-hardware verification is required.
 
 New to this? Read [Sony camera bricked? How recovery through the Multi terminal works](https://bluepotato.shop/recover-bricked-sony-camera/). This is a repair tool: it restores the camera's saved state or Sony's stock firmware, and does not install custom firmware.
 
@@ -68,7 +68,7 @@ flowchart TD
 
 ## Source development
 
-This source baseline is **0.5.2**. The desktop frontends use a shared Python JSONL worker.
+This source baseline is **0.5.3**. The desktop frontends use a shared Python JSONL worker.
 
 - `native/CameraRecoveryApp.swift` — macOS SwiftUI frontend.
 - `windows/app/` — Windows Electron frontend.

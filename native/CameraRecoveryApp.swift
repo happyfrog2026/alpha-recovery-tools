@@ -582,7 +582,7 @@ private struct SDCamera: Identifiable {
         Self(id: "ILCE-9M3", name: "A9 III", experimental: true),
         Self(id: "ILCE-9M2", name: "A9 II", experimental: true),
         Self(id: "ILCE-9", name: "A9", experimental: true),
-        Self(id: "ILCE-1M2", name: "A1 II", experimental: true),
+        Self(id: "ILCE-1M2", name: "A1 II"),
         Self(id: "ILCE-1", name: "A1", experimental: true),
         Self(id: "ILME-FX6", name: "FX6", experimental: true),
         Self(id: "ILME-FX3A", name: "FX3A", experimental: true),
@@ -2537,7 +2537,7 @@ private struct ContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("CamRecovery15  v0.5.2")
+                Text("CamRecovery15  v0.5.3")
                     .font(.title2.bold())
                 Spacer()
                 Picker("语言 / Language", selection: $language) {

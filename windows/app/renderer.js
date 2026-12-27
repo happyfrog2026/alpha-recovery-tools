@@ -572,7 +572,7 @@ setInterval(updateTimers, 1000);
 bind('cameraReady', () => page('connection'));
 const sdModels = [['ILCE-7M4','A7 IV'],['ILCE-7M3','A7 III'],['ILCE-7RM5','A7R V'],['ILCE-7RM4A','A7R IVA'],['ILCE-7RM3','A7R III'],['ILCE-7RM4','A7R IV'],['ILCE-7RM3A','A7R IIIA'],['ILCE-7SM3','A7S III'],['ILCE-6600','α6600'],['ILCE-6400A','α6400A'],['ILCE-6400','α6400'],['ILCE-6100A','α6100A'],['ILCE-6100','α6100'],['ILCE-9M3','A9 III'],['ILCE-9M2','A9 II'],['ILCE-9','A9'],['ILCE-1M2','A1 II'],['ILCE-1','A1'],['ILME-FX6','FX6'],['ILME-FX3A','FX3A'],['ILME-FX3','FX3'],['ILME-FX30','FX30'],['ILME-FX2','FX2'],['ZV-1A','ZV-1A'],['ZV-1','ZV-1']];
 const cxd90045StorageModels = ['ILCE-7M3', 'ILCE-7RM4A', 'ILCE-7RM3', 'ILCE-7RM4', 'ILCE-7RM3A', 'ILCE-6600', 'ILCE-6400A', 'ILCE-6400', 'ILCE-6100A', 'ILCE-6100', 'ILCE-9M2', 'ILCE-9', 'ZV-1A', 'ZV-1'];
-const verifiedModels = new Set(['ILCE-7M4','ILCE-7M3','ILCE-7RM5','ILCE-7RM4A','ILCE-7RM3']);
+const verifiedModels = new Set(['ILCE-7M4','ILCE-7M3','ILCE-7RM5','ILCE-7RM4A','ILCE-7RM3','ILCE-1M2']);
 const experimentalStorageModels = new Set(sdModels.map(([id]) => id).filter(id => !verifiedModels.has(id)));
 function modelOptionLabel(id, name) {
   const suffix = experimentalStorageModels.has(id)
