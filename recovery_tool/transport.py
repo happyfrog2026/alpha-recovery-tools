@@ -568,11 +568,22 @@ class FastbootTransport:
         size = self.region_size(region)
         if not data or len(data) > 512 * 1024 or (offset | len(data)) % 512 or offset < 0 or offset + len(data) > size:
             raise ValueError("Raw fragment outside region or staging limit")
+        # A Fastboot download is the whole sparse image, not just its RAW
+        # payload: 28-byte file header + 12-byte chunk header, plus a 12-byte
+        # SKIP chunk when offset is nonzero. The camera's DOWNLOAD_MAX is
+        # 512 KiB, so leave at most 523,776 aligned payload bytes per command.
+        max_payload = (512 * 1024 - 52) // 512 * 512
+        if len(data) > max_payload:
+            self.write_raw_fragment(region, offset, data[:max_payload])
+            self.write_raw_fragment(region, offset + max_payload, data[max_payload:])
+            return
         skip, blocks = offset // 512, len(data) // 512
         image = struct.pack("<I4H4I", 0xed26ff3a, 1, 0, 28, 12, 512, skip + blocks, 2 if skip else 1, 0)
         if skip:
             image += struct.pack("<HHII", 0xcac3, 0, skip, 12)
         image += struct.pack("<HHII", 0xcac1, 0, blocks, 12 + len(data)) + data
+        if len(image) > 512 * 1024:
+            raise ValueError("raw sparse download exceeds the camera's 512 KiB DOWNLOAD_MAX")
         self._send(f"download:{len(image):08x}")
         if self._reply((b"DATA",))[1] != f"{len(image):08x}".encode():
             raise FastbootError("Raw eMMC download length differs")
