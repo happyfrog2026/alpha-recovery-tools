@@ -718,6 +718,10 @@ private func parseISODate(_ stamp: String) -> Date? {
 // Measured from the 3.00 backup's read start to its final verification result.
 private let backupEstimateSeconds: TimeInterval = (10 * 60 + 48) * 1.5
 
+private let camRecoveryVersion: String = {
+    (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "0.5.5"
+}()
+
 private func estimatedBackupProgress(elapsed: TimeInterval, verified: Bool) -> Double {
     if verified { return 1 }
     return 0.95 * min(1, max(0, elapsed / backupEstimateSeconds))
@@ -805,7 +809,9 @@ private func stageSupportLogs(from source: URL, into staging: URL,
             }
         }
     }
-    let manifest = try JSONSerialization.data(withJSONObject: ["schema": "camera-support-archive-v1", "files": hashes], options: [.prettyPrinted, .sortedKeys])
+    let manifest = try JSONSerialization.data(withJSONObject: ["schema": "camera-support-archive-v1",
+                                                              "app_version": camRecoveryVersion,
+                                                              "files": hashes], options: [.prettyPrinted, .sortedKeys])
     try manifest.write(to: staging.appendingPathComponent("manifest.json"))
 }
 
@@ -1259,7 +1265,9 @@ private final class WorkerClient {
     }
 
     func log(_ message: String) {
-        let row = "\(ISO8601DateFormatter().string(from: Date()))  \(message)\n"
+        let lineMessage = message.replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\n", with: " ")
+        let row = "\(ISO8601DateFormatter().string(from: Date()))  [v\(camRecoveryVersion)] \(lineMessage)\n"
         logs += localLogLine(row)
         let directory = logDirectory
         logQueue.async {
@@ -2537,7 +2545,7 @@ private struct ContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("CamRecovery15  v0.5.4")
+                Text("CamRecovery15  v\(camRecoveryVersion)")
                     .font(.title2.bold())
                 Spacer()
                 Picker("语言 / Language", selection: $language) {
@@ -2595,7 +2603,7 @@ private struct ContentView: View {
             HStack {
                 Button(t("导出日志")) {
                     let panel = NSSavePanel()
-                    panel.nameFieldStringValue = "Camera-Recovery-Logs.zip"
+                    panel.nameFieldStringValue = "Camera-Recovery-Logs-v\(camRecoveryVersion).zip"
                     if panel.runModal() == .OK, let url = panel.url { model.exportLogs(url) }
                 }.disabled(model.busy)
             }
@@ -3763,7 +3771,8 @@ private struct ContentView: View {
                   model.taskMessage.contains("相机恢复 DATA 未在此步骤验证"),
                   saved.contains("control_message=RP2040 PING verified"),
                   saved.contains("data_message=Camera RAM Fastboot unavailable"),
-                  saved.contains("next_action=Enter RAM Fastboot through an explicit camera task") else {
+                  saved.contains("next_action=Enter RAM Fastboot through an explicit camera task"),
+                  saved.contains("[v\(camRecoveryVersion)]") else {
                 throw NSError(domain: "ConnectionProbe", code: 1)
             }
         } catch {
@@ -4222,6 +4231,10 @@ private struct ContentView: View {
                   !FileManager.default.fileExists(atPath: stage.appendingPathComponent("receipts/task-1/nor-rebuild/collection/raw.bin").path),
                   !FileManager.default.fileExists(atPath: stage.appendingPathComponent("receipts/task-1/updater.bin").path) else {
                 throw NSError(domain: "NativeLogTest", code: 1)
+            }
+            let manifest = try JSONSerialization.jsonObject(with: Data(contentsOf: stage.appendingPathComponent("manifest.json"))) as? [String: Any]
+            guard manifest?["app_version"] as? String == camRecoveryVersion else {
+                throw NSError(domain: "NativeLogVersion", code: 1)
             }
         } catch {
             fputs("Log export filter smoke failed: \(error)\n", stderr)

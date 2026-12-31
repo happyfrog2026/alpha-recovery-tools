@@ -10,6 +10,7 @@ let mainWindow;
 let workerBusy = false;
 let activeStability = null;
 let smokeSameCameraRequests = 0;
+const APP_VERSION = app.getVersion();
 
 function userRoot() {
   if (!process.env.LOCALAPPDATA) throw new Error('LOCALAPPDATA is unavailable');
@@ -21,7 +22,7 @@ function log(message) {
     const root = userRoot();
     fs.mkdirSync(root, { recursive: true });
     fs.appendFileSync(path.join(root, 'native-session.log'),
-      `${new Date().toISOString()}  ${String(message).replace(/[\r\n]+/g, ' ')}\n`);
+      `${new Date().toISOString()}  [v${APP_VERSION}] ${String(message).replace(/[\r\n]+/g, ' ')}\n`);
   } catch (error) {
     process.stderr.write(`Session log unavailable: ${error.message}\n`);
   }
@@ -78,7 +79,7 @@ function createWindow() {
           if (document.getElementById('boardResult').textContent.includes('ALREADY_INSTALLED')) break;
           await new Promise(resolve => setTimeout(resolve, 50));
         }
-        if (document.getElementById('appVersion').textContent !== ${JSON.stringify(app.getVersion())}) throw new Error('Header release version does not match the installed app');
+        if (document.getElementById('appVersion').textContent !== ${JSON.stringify(APP_VERSION)}) throw new Error('Header release version does not match the installed app');
         document.getElementById('languageButton').click();
         document.getElementById('selectChinese').click();
         const chineseResult = document.getElementById('boardResult').textContent;
@@ -397,7 +398,7 @@ ipcMain.handle('remove-fastboot-winusb', async (_event, language) => {
   }
 });
 
-ipcMain.handle('paths', () => ({ taskRoot: path.join(userRoot(), 'Tasks'), platform: process.platform, version: app.getVersion() }));
+ipcMain.handle('paths', () => ({ taskRoot: path.join(userRoot(), 'Tasks'), platform: process.platform, version: APP_VERSION }));
 
 ipcMain.handle('choose', async (_event, kind) => {
   const properties = ['dat', 'firmware', 'boot0'].includes(kind) ? ['openFile'] : ['openDirectory'];
@@ -539,7 +540,7 @@ ipcMain.handle('worker', async (event, request) => {
 ipcMain.handle('export-logs', async (_event, taskDirs = []) => {
   const choice = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory'] });
   if (choice.canceled) return null;
-  const output = path.join(choice.filePaths[0], `Camera-Recovery-logs-${Date.now()}`);
+  const output = path.join(choice.filePaths[0], `Camera-Recovery-logs-v${APP_VERSION}-${Date.now()}`);
   fs.mkdirSync(output);
   const ownLog = path.join(userRoot(), 'native-session.log');
   if (fs.existsSync(ownLog)) fs.copyFileSync(ownLog, path.join(output, 'native-session.log'));
