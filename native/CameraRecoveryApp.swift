@@ -719,7 +719,7 @@ private func parseISODate(_ stamp: String) -> Date? {
 private let backupEstimateSeconds: TimeInterval = (10 * 60 + 48) * 1.5
 
 private let camRecoveryVersion: String = {
-    (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "0.5.5"
+    (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "0.5.6"
 }()
 
 private func estimatedBackupProgress(elapsed: TimeInterval, verified: Bool) -> Double {

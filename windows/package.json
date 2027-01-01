@@ -1,7 +1,7 @@
 {
   "name": "camera-recovery-windows",
   "private": true,
-  "version": "0.5.5",
+  "version": "0.5.6",
   "description": "CamRecovery15 Windows desktop frontend",
   "main": "app/main.js",
   "scripts": {

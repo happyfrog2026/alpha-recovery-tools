@@ -11,5 +11,5 @@ assert.ok(main.includes('`${new Date().toISOString()}  [v${APP_VERSION}] ${Strin
   'every Windows session-log line carries the app version');
 assert.ok(main.includes('Camera-Recovery-logs-v${APP_VERSION}-'),
   'exported Windows log folder names carry the app version');
-assert.equal(version, '0.5.5');
+assert.equal(version, '0.5.6');
 console.log('Windows log version: session lines and exported folder carry the app version');

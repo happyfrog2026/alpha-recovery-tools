@@ -15,7 +15,7 @@ from . import nor_resources
 from .card_connection import (native_entry_has_no_write, return_normal, record_nor_emmc_verified,
                               retire_nor_wait_timeout, native_wait_timeout_retired)
 from .nor_qualification_device import _capture_identity, verify_live_sources
-from .transport import observe_normal_camera_usb
+from .transport import fastboot_products, observe_normal_camera_usb
 
 
 def now():
@@ -330,8 +330,10 @@ def finish(job_dir, task, emmc, *, backend, progress=None):
             read_receipt['files'] = _read_regions(capture, specs, factory, progress=progress)
             tx.durable_json(capture/'capture-receipt.json', read_receipt)
         else:
+            camera_model = task["inputs"].get("camera_model", "ILCE-7M4")
             with backend._transport(task, progress) as transport:
-                q.need(transport.verify_product() == 'ILCE-7M4', 'NOR source product changed')
+                q.need(transport.verify_product() in fastboot_products(camera_model),
+                       'NOR source product changed')
                 for name, filename, size in specs:
                     transport.read_region(name,capture/filename,length=size)
                     pin = q.file_pin(capture/filename)

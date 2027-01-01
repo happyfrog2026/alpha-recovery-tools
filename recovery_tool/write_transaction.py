@@ -25,7 +25,7 @@ from .resumable_region_read import read_full_region
 from .scoped_restore_plan import _fragments, sparse_fragment
 from .snapshot_compare import _fat_changes
 from .transport import (FastbootTransport, FastbootError, FastbootEnumerationUnavailable,
-                        FastbootIdentityError, USBReadError)
+                        FastbootIdentityError, USBReadError, fastboot_products)
 from .sd_models import CXD90045_STORAGE_IDS
 
 SECTOR = 512
@@ -603,9 +603,8 @@ def _apply_fragment_mode(job_dir: Path, manifest: dict, state: dict, *,
         state["epoch"] = 1
         durable_json(job_dir / "journal.json", state)
     with transport_factory() as transport:
-        expected_product = ("A7R3" if getattr(transport, "camera_model", "ILCE-7M4") in CXD90045_STORAGE_IDS
-                            else "ILCE-7M4")
-        require(transport.verify_product() == expected_product,
+        expected_products = fastboot_products(getattr(transport, "camera_model", "ILCE-7M4"))
+        require(transport.verify_product() in expected_products,
                 "unexpected fragment restore Fastboot product")
         _identity(transport, manifest["identity"], job_dir)
         if validator is not None:

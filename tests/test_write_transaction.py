@@ -413,6 +413,23 @@ class TransactionAcceptance(unittest.TestCase):
                 tx.apply(self.job, transport_factory=lambda: self.camera)
             flash.assert_not_called()
 
+    def test_fragment_mode_accepts_generic_arm64_runtime_product(self):
+        self._prepare_fragment_mode()
+        self.camera.camera_model = "ILCE-7RM5"
+        self.camera.verify_product = lambda: "CXD90057-fastboot"
+        writes = []
+        def flash(_transport, name, _payload, _count, **_):
+            start = (1, 3)[len(writes)]
+            image = bytearray(self.camera.images[name])
+            image[start*SECTOR:(start+1)*SECTOR] = self.fragment_after[start*SECTOR:(start+1)*SECTOR]
+            self.camera.images[name] = bytes(image)
+            writes.append(start)
+        with patch.object(tx, "_validate_capability_scope"), \
+             patch.object(tx, "_write_response", side_effect=flash):
+            result = tx.apply(self.job, transport_factory=lambda: self.camera)
+        self.assertEqual(result["status"], "VERIFIED")
+        self.assertEqual(writes, [1, 3])
+
     def test_fragment_mode_tampered_saved_readback_refuses_verified_reopen(self):
         self._prepare_fragment_mode()
         calls = []

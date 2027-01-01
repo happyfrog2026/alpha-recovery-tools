@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-CamRecovery15 **v0.5.5** 支持索尼三代机（CXD90045）和四代机（CXD90057）的整片 eMMC 读取与写入，以及部分机型的 SD 卡引导更新。各机型支持情况见[飞书指南](https://tcnoklpuidyz.feishu.cn/wiki/Ma3fwQSGniXIkYk9KvlcSPcnngc)。
+CamRecovery15 **v0.5.6** 支持索尼三代机（CXD90045）和四代机（CXD90057）的整片 eMMC 读取与写入，以及部分机型的 SD 卡引导更新。各机型支持情况见[飞书指南](https://tcnoklpuidyz.feishu.cn/wiki/Ma3fwQSGniXIkYk9KvlcSPcnngc)。
 
 本工具用于维修：恢复相机自身保存的状态或索尼原厂固件，不安装第三方固件。英文恢复指南：[Sony camera bricked?](https://bluepotato.shop/recover-bricked-sony-camera/)
 
@@ -57,7 +57,7 @@ flowchart TD
 
 ## 源码开发
 
-本次源码基线为 **0.5.5**。两端界面共用 Python JSONL 后端。
+本次源码基线为 **0.5.6**。两端界面共用 Python JSONL 后端。
 
 - `native/CameraRecoveryApp.swift` — Mac SwiftUI 界面。
 - `windows/app/` — Windows Electron 界面。

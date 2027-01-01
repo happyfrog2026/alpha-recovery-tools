@@ -232,6 +232,59 @@ class RestoreFinalizerTests(unittest.TestCase):
         self.assert_saved_result(result)
 
 
+class NorSourceProductTests(unittest.TestCase):
+    """The post-eMMC NOR capture accepts the shared ARM64 runtime identity."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.job = Path(self.tmp.name)/'job'
+        self.job.mkdir()
+        self.task = {'kind': 'scoped_restore', 'inputs': {'camera_model': 'ILCE-7RM5'}}
+        save(self.job/'nor-admission.json', {'supported': True, 'updater_profile': 'test'})
+        self.reads = []
+
+    def finish(self, product):
+        owner = self
+        class Transport:
+            def __enter__(self): return self
+            def __exit__(self, *_): pass
+            def verify_product(self): return product
+            def read_region(self, name, path, *, length):
+                owner.reads.append(name)
+                Path(path).write_bytes(b'\0' * length)
+
+        backend = tb.Backend(backup_fastboot_state=None)
+        with patch.object(backend, '_transport', side_effect=lambda *args, **kwargs: Transport()), \
+             patch.object(flow.nor_resources, 'resolve',
+                          return_value={'sony_body': 'body', 'loader_tar': 'loader',
+                                        'mksquashfs': 'mksquashfs'}), \
+             patch.object(flow.nor_resources, 'inspect_profile',
+                          return_value={'supported': True, 'updater_profile': 'test'}), \
+             patch.object(flow.q, 'capture_pins', return_value=({}, {})), \
+             patch.object(flow.w, 'build'), \
+             patch.object(flow, 'record_nor_emmc_verified', return_value={}), \
+             patch.object(flow, 'run_job', return_value={'status': 'COMPLETE'}), \
+             patch.object(flow, '_completed_result',
+                          return_value={'status': 'VERIFIED', 'nor_status': 'VERIFIED'}):
+            return flow.finish(self.job, self.task, {'status': 'VERIFIED'}, backend=backend)
+
+    def test_shared_arm64_product_passes_and_reads_all_nor_sources(self):
+        result = self.finish('CXD90057-fastboot')
+        self.assertEqual((result['status'], result['nor_status']), ('VERIFIED', 'VERIFIED'))
+        self.assertEqual(self.reads, ['nflasha', 'nflasha1', 'nflasha2', 'nflasha8'])
+        self.assertEqual(json.loads((self.job/'nor-input-capture/capture-receipt.json').read_text())['status'],
+                         'READ_COMPLETE')
+
+    def test_unrelated_product_is_still_rejected_before_reading(self):
+        result = self.finish('OTHER')
+        self.assertEqual(result['nor_status'], 'INCOMPLETE')
+        self.assertIn('NOR source product changed', result['nor_skip_reason'])
+        self.assertEqual(self.reads, [])
+        receipt = json.loads((self.job/'nor-input-capture/capture-receipt.json').read_text())
+        self.assertEqual(receipt['status'], 'READ_INCOMPLETE')
+        self.assertFalse((self.job/'nor-input-capture/p1.bin').exists())
+
+
 class RestoreRunFinalizerTests(unittest.TestCase):
     """Exercise all three real restore_run returns using local task receipts."""
     def setUp(self):
